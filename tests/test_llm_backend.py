@@ -215,7 +215,7 @@ def test_model_http_errors_return_readable_errors(monkeypatch, stream, status, m
     app.include_router(router)
     with TestClient(app) as client:
         response = client.post("/referat/stream" if stream else "/referat", json={
-            "scenario": "utfyllende_sammendrag", "transkripsjon": "Vi avtaler et nytt mote."
+            "scenario": "egendefinert", "instruksjoner": "Kort.", "transkripsjon": "Vi avtaler et nytt mote."
         })
     assert expected in response.text
     if stream:

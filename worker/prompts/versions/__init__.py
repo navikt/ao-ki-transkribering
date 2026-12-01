@@ -64,13 +64,7 @@ class PromptVersion:
                 **({"based_on": self.based_on} if self.based_on else {})}
 
 
-BASIS_0_1 = PromptVersion(**load_definition("basis_0_1"))
-UTFYLLENDE_0_1 = PromptVersion(**load_definition("utfyllende_0_1"))
-BASIS_0_2 = PromptVersion(**load_definition("basis_0_2"))
-UTFYLLENDE_0_2 = PromptVersion(**load_definition("utfyllende_0_2"))
-BASIS_0_3 = PromptVersion(**load_definition("basis_0_3"))
-UTFYLLENDE_0_3 = PromptVersion(**load_definition("utfyllende_0_3"))
 BASIS_0_4 = PromptVersion(**load_definition("basis_0_4"))
 UTFYLLENDE_0_4 = PromptVersion(**load_definition("utfyllende_0_4"))
-CURRENT_PROMPTS = (BASIS_0_4, UTFYLLENDE_0_4)
-PREVIOUS_PROMPTS = (UTFYLLENDE_0_3, BASIS_0_3, BASIS_0_2, UTFYLLENDE_0_2)
+GENERELL_0_4 = PromptVersion(**load_definition("generell_0_4"))
+CURRENT_PROMPTS = (BASIS_0_4, UTFYLLENDE_0_4, GENERELL_0_4)

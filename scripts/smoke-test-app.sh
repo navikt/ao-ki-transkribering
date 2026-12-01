@@ -62,7 +62,7 @@ assert_json "/system/status" "data.get('api', {}).get('status') == 'ok' and data
 
 step "Referat scenarios"
 request "/llm/referat-scenarier" "/llm/referat-scenarier"
-assert_json "/llm/referat-scenarier" "len(data.get('scenarier', [])) >= 3 and any(s.get('id') == 'veiledermote' for s in data.get('scenarier', []))"
+assert_json "/llm/referat-scenarier" "len(data.get('scenarier', [])) >= 3 and any(s.get('id') == 'generell_0_4' for s in data.get('scenarier', []))"
 
 if [[ "$RUN_LLM_STATUS" == "true" ]]; then
   step "LLM status"

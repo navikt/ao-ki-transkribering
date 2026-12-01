@@ -19,18 +19,13 @@ _MODELS = {
     "borealis-4b": "borealis-4b", "borealis-4b:latest": "borealis-4b",
     "borealis-12b": "borealis-12b", "borealis-12b:latest": "borealis-12b",
 }
-_TEMPLATES = frozenset({"veiledermote", "generelt_mote", "samarbeidsmote", "egendefinert",
-                        "minimalt_sammendrag", "utfyllende_sammendrag",
-                        "basis_0_1", "stikkord_0_1", "utfyllende_0_1",
-                        "basis_0_2", "stikkord_0_2", "utfyllende_0_2",
-                        "basis_0_3", "stikkord_0_3", "utfyllende_0_3", "basis_0_4",
-                        "utfyllende_0_4"})
+_TEMPLATES = frozenset({"egendefinert", "basis_0_4", "utfyllende_0_4", "generell_0_4"})
 _ATTRIBUTES = frozenset({
     "langfuse.observation.type", "langfuse.observation.model.name",
     "langfuse.observation.usage_details", "langfuse.observation.level",
     "langfuse.environment",
     "langfuse.release",
-    "langfuse.observation.metadata.template", "langfuse.observation.metadata.variant",
+    "langfuse.observation.metadata.template",
     "langfuse.observation.metadata.outcome", "langfuse.observation.metadata.schema_version",
 })
 
@@ -108,7 +103,7 @@ def _safe(action):
 
 
 @contextmanager
-def track(name, *, model=None, template=None, variant=None, activate=True):
+def track(name, *, model=None, template=None, activate=True):
     if name not in _NAMES:
         raise ValueError("Unknown LLM observation")
     parent = _current.get()
@@ -117,8 +112,6 @@ def track(name, *, model=None, template=None, variant=None, activate=True):
         metadata = {"schema_version": 1}
         if template is not None:
             metadata["template"] = template if template in _TEMPLATES else "other"
-        if variant in {"kartlegging", "oppfolging"}:
-            metadata["variant"] = variant
         trace_context = {"trace_id": parent.trace_id, "parent_span_id": parent.id} if parent else None
         span = _safe(lambda: _client.start_observation(
             name=name, as_type="span" if name == "summary" else "generation",

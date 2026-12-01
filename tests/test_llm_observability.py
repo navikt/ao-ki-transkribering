@@ -55,9 +55,7 @@ def test_model_metadata_uses_canonical_allowlisted_names(exporter, model):
     assert spans(exporter)[0].attributes["langfuse.observation.model.name"] == model.removesuffix(":latest")
 
 
-@pytest.mark.parametrize("template", ["basis_0_1", "utfyllende_0_1",
-                                      "basis_0_2", "utfyllende_0_2",
-                                      "basis_0_3", "utfyllende_0_3"])
+@pytest.mark.parametrize("template", ["basis_0_4", "utfyllende_0_4", "generell_0_4", "egendefinert"])
 def test_versioned_prompts_are_safe_metadata(exporter, template):
     with observations.track("summary", template=template):
         pass
@@ -65,7 +63,7 @@ def test_versioned_prompts_are_safe_metadata(exporter, template):
 
 
 def test_metadata_lookalikes_are_not_exported(exporter):
-    with observations.track("summary", template="basis_0_2_PRIVATE"):
+    with observations.track("summary", template="basis_0_4_PRIVATE"):
         with observations.track("llm_call", model="borealis-4b:PRIVATE"):
             pass
     assert b"PRIVATE" not in encode_spans(spans(exporter)).SerializeToString()
@@ -88,14 +86,14 @@ async def test_summary_job_exports_nested_calls_without_job_data(exporter, tmp_p
     service = SummaryJobs(JobStore(tmp_path))
     job_id = str(uuid4())
     service.submit(job_id, "PRIVATE_OWNER", "PRIVATE_FINGERPRINT",
-                   {"scenario": "basis_0_2", "transkripsjon": "PRIVATE_TRANSCRIPT"},
+                   {"scenario": "basis_0_4", "transkripsjon": "PRIVATE_TRANSCRIPT"},
                    generate, lambda exc: "PRIVATE_ERROR")
     await asyncio.gather(*service.tasks.values())
     exported = spans(exporter)
     summary = next(span for span in exported if span.name == "summary")
     call = next(span for span in exported if span.name == "llm_call")
     assert call.parent.span_id == summary.context.span_id
-    assert summary.attributes["langfuse.observation.metadata.template"] == "basis_0_2"
+    assert summary.attributes["langfuse.observation.metadata.template"] == "basis_0_4"
     assert call.attributes["langfuse.observation.model.name"] == "borealis-4b"
     assert b"PRIVATE" not in encode_spans(exported).SerializeToString()
     assert job_id.encode() not in encode_spans(exported).SerializeToString()
@@ -111,7 +109,7 @@ async def test_real_client_exports_only_safe_metadata_and_provider_usage(exporte
             "choices": [{"message": {"content": "PRIVATE_RESPONSE"}}],
             "usage": {"prompt_tokens": 101, "completion_tokens": 17, "secret": "PRIVATE_USAGE"},
         })), **kwargs))
-    with observations.track("summary", template="veiledermote", variant="oppfolging"):
+    with observations.track("summary", template="generell_0_4"):
         assert await llm.kall("PRIVATE_SYSTEM", "PRIVATE_TRANSCRIPT", "borealis-12b", raw=True) == "PRIVATE_RESPONSE"
     exported = spans(exporter)
     assert len(exported) == 2
@@ -120,7 +118,7 @@ async def test_real_client_exports_only_safe_metadata_and_provider_usage(exporte
     assert call.parent.span_id == summary.context.span_id
     assert call.context.trace_id == summary.context.trace_id
     assert json.loads(call.attributes["langfuse.observation.usage_details"]) == {"input": 101, "output": 17}
-    assert summary.attributes["langfuse.observation.metadata.template"] == "veiledermote"
+    assert summary.attributes["langfuse.observation.metadata.template"] == "generell_0_4"
     payload = encode_spans(exported).SerializeToString()
     assert b"PRIVATE" not in payload
     assert all(set(span.resource.attributes) == {"service.name"} for span in exported)
@@ -135,7 +133,7 @@ async def test_unknown_user_values_exception_messages_and_attributes_are_not_exp
         raise RuntimeError("PRIVATE_EXCEPTION")
 
     with pytest.raises(RuntimeError, match="PRIVATE_EXCEPTION"):
-        with observations.track("summary", template="PRIVATE_TEMPLATE", variant="PRIVATE_VARIANT"):
+        with observations.track("summary", template="PRIVATE_TEMPLATE"):
             await failing("PRIVATE_SYSTEM", "PRIVATE_TRANSCRIPT", "PRIVATE_MODEL")
     exported = spans(exporter)
     assert len(exported) == 2

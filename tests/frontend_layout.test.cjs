@@ -14,7 +14,6 @@ test("top bar places confirmation before recording controls and keeps a compact 
   const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
   assert.ok(html.indexOf('id="lydkilde"') < html.indexOf('id="samtykke-hake"'));
   assert.ok(html.indexOf('id="samtykke-hake"') < html.indexOf('id="sanntid-start-knapp"'));
-  assert.ok(html.indexOf('id="paragraf14-hake"') > html.indexOf('id="referat-scenario"'));
   assert.doesNotMatch(html.match(/<header[\s\S]*?<\/header>/)[0], /class="ingress"/);
 });
 
@@ -132,38 +131,27 @@ test("summary jobs capture the model choice once for submission and retries", as
 test("Basis 0.4 is the initial template and result metadata keeps the actual release", () => {
   const {element, run} = workspace();
   assert.equal(run("_valgtReferatScenario()"), "basis_0_4");
-  assert.equal(run("_referatScenarioTittel('basis_0_4')"), "Basis 0.4");
-  for (const version of ["1", "2", "3"]) {
-    for (const title of ["Basis", "Utfyllende"]) {
-      assert.equal(run(`_referatScenarioTittel('${title.toLowerCase()}_0_${version}')`), `${title} 0.${version}`);
-    }
+  for (const [id, title] of [["basis_0_4", "Basis 0.4"], ["utfyllende_0_4", "Utfyllende 0.4"], ["generell_0_4", "Generell 0.4"], ["egendefinert", "Egendefinert"]]) {
+    assert.equal(run(`_referatScenarioTittel('${id}')`), title);
   }
-  element("referat-scenario").value = "basis_0_2";
-  assert.equal(run("_valgtReferatScenario()"), "basis_0_2");
-  assert.equal(run("_referatScenarioTittel('basis_0_1')"), "Basis 0.1");
   const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
   assert.match(html, /<option value="basis_0_4" selected>Basis 0\.4<\/option>/);
-  run("_visReferatResultat('Ingen avtaler.', 'borealis-4b', [], {title:'Basis 0.1'})");
-  assert.equal(element("referat-modell-info").textContent, "Modell: borealis-4b · Basis 0.1");
+  run("_visReferatResultat('Ingen avtaler.', 'borealis-4b', [], {title:'Basis 0.4'})");
+  assert.equal(element("referat-modell-info").textContent, "Modell: borealis-4b · Basis 0.4");
 });
 
-test("three primary prompt choices precede the retained legacy group in fallback HTML", () => {
+test("prompt choices in fallback HTML are the three presets and custom, without legacy group", () => {
   const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
   const select = html.match(/<select id="referat-scenario"[\s\S]*?<\/select>/)[0];
-  const primary = [...select.split("<optgroup")[0].matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(primary, ["basis_0_4", "utfyllende_0_4"]);
+  const options = [...select.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(options, ["basis_0_4", "utfyllende_0_4", "generell_0_4", "egendefinert"]);
+  assert.doesNotMatch(select, /optgroup/);
   assert.match(select, /<option value="basis_0_4" selected>/);
-  for (const version of ["1", "2"]) {
-    for (const title of ["Basis", "Utfyllende"]) {
-      assert.ok(select.split("<optgroup")[1].includes(`value="${title.toLowerCase()}_0_${version}">${title} 0.${version}</option>`));
-    }
-  }
-  assert.match(select, /<optgroup label="Tidligere maler">[\s\S]*value="veiledermote"/);
 });
 
-test("scenario discovery keeps three primary choices and groups older alternatives", async () => {
+test("scenario discovery lists current presets and keeps the selection", async () => {
   const {element, run} = workspace();
-  element("referat-scenario").value = "basis_0_4";
+  element("referat-scenario").value = "utfyllende_0_4";
   await run(`
     const select = document.getElementById('referat-scenario');
     select.children = [];
@@ -172,32 +160,17 @@ test("scenario discovery keeps three primary choices and groups older alternativ
     fetch = async () => ({ok:true, json:async()=>({scenarier:[
       {id:'basis_0_4', current:true, standard:true, prompt:{version:'0.4'}},
       {id:'utfyllende_0_4', current:true, prompt:{version:'0.4'}},
-      {id:'utfyllende_0_3', current:false, prompt:{version:'0.3'}},
-      {id:'basis_0_2', current:false, prompt:{version:'0.2'}},
-      {id:'utfyllende_0_2', current:false, prompt:{version:'0.2'}},
-      {id:'basis_0_1', current:false, prompt:{version:'0.1'}},
-      {id:'minimalt_sammendrag'}, {id:'utfyllende_sammendrag'}, {id:'veiledermote'},
+      {id:'generell_0_4', current:true, prompt:{version:'0.4'}},
+      {id:'egendefinert'},
     ]})});
     lastReferatScenarier();
   `);
   const children = element("referat-scenario").children;
-  assert.deepEqual(Array.from(children.filter(child => child.tagName === "option"), child => child.value),
-    ["basis_0_4", "utfyllende_0_4"]);
-  const legacy = children.find(child => child.tagName === "optgroup");
-  assert.equal(legacy.label, "Tidligere maler");
-  assert.ok(legacy.children.some(child => child.value === "veiledermote"));
-  assert.ok(legacy.children.some(child => child.value === "basis_0_1"));
-  for (const id of ["basis_0_2", "utfyllende_0_2"]) {
-    assert.ok(legacy.children.some(child => child.value === id));
-  }
-  assert.equal(children.find(child => child.value === "basis_0_4").selected, true);
-  element("referat-scenario").value = "basis_0_2";
-  element("referat-scenario").children = [];
-  await run("lastReferatScenarier()");
-  const reloaded = element("referat-scenario").children;
-  assert.equal(reloaded.find(child => child.value === "basis_0_4").selected, false);
-  assert.equal(reloaded.find(child => child.tagName === "optgroup").children
-    .find(child => child.value === "basis_0_2").selected, true);
+  assert.deepEqual(Array.from(children, child => child.value),
+    ["basis_0_4", "utfyllende_0_4", "generell_0_4", "egendefinert"]);
+  assert.ok(!children.some(child => child.tagName === "optgroup"));
+  assert.equal(children.find(child => child.value === "utfyllende_0_4").selected, true);
+  assert.equal(children.find(child => child.value === "basis_0_4").selected, false);
 });
 
 test("copy buttons show pending and confirmed feedback without changing their labels", async () => {
@@ -562,31 +535,6 @@ test("reset cannot erase an ongoing recording", () => {
   assert.equal(element("sanntid-tekst").innerHTML, "Ongoing transcript");
 });
 
-test("general and collaboration meetings do not require the adviser wording", () => {
-  const { element, run } = workspace();
-  for (const scenario of ["generelt_mote", "samarbeidsmote"]) {
-    element("paragraf14-hake").checked = false;
-    run("oppdaterMoteBekreftelse()");
-    assert.doesNotMatch(element("mote-bekreftelse-tekst").textContent, /§14|§15/);
-    assert.doesNotMatch(element("paragraf15-advarsel").textContent, /§15/);
-    assert.equal(element("sanntid-start-knapp").disabled, true);
-  }
-});
-
-test("restricted output is optional and does not revoke recording acknowledgement", () => {
-  const { element, run } = workspace();
-  element("samtykke-hake").checked = true;
-  run("oppdaterMoteBekreftelse()");
-  assert.equal(element("fil-input").disabled, false);
-  element("paragraf14-hake").checked = true;
-  element("referat-scenario").value = "veiledermote";
-  run("oppdaterReferatMal()");
-  assert.match(element("paragraf15-advarsel").textContent, /§15/);
-  assert.equal(element("samtykke-hake").checked, true);
-  assert.equal(element("fil-input").disabled, false);
-  assert.equal(element("sanntid-start-knapp").disabled, false);
-});
-
 test("acknowledgement cannot bypass model unavailability", () => {
   const { element, run } = workspace();
   element("samtykke-hake").checked = true;
@@ -633,7 +581,6 @@ test("editor reports clipboard failures without losing text", async () => {
 
 test("template changes do not alter recording confirmation or edited notes", () => {
   const { element, run } = workspace();
-  element("paragraf14-hake").checked = true;
   element("samtykke-hake").checked = true;
   run("oppdaterMoteBekreftelse()");
   element("referat-redigert").value = "Reviewed notes";
@@ -645,57 +592,14 @@ test("template changes do not alter recording confirmation or edited notes", () 
   assert.equal(element("referat-redigert").value, "Reviewed notes");
 });
 
-test("adviser template defaults to the new format and sends restriction only for that template", () => {
-  const {element, run} = workspace();
-  element("referat-scenario").value = "veiledermote";
-  element("paragraf14-hake").checked = false;
-  run("oppdaterReferatMal()");
-  assert.equal(element("referat-avgrensning").hidden, false);
-  assert.equal(run("_referatValg().begrenset_referat"), false);
-  assert.equal(run("_referatValg().veileder_variant"), "oppfolging");
-  assert.equal(element("veileder-variant-valg").hidden, false);
-  element("paragraf14-hake").checked = true;
-  assert.equal(run("_referatValg().begrenset_referat"), true);
-  assert.match(run("_referatValgTittel(_referatValg())"), /Begrenset/);
-  element("referat-scenario").value = "generelt_mote";
-  run("oppdaterReferatMal()");
-  assert.equal(element("referat-avgrensning").hidden, true);
-  assert.equal(run("_referatValg().begrenset_referat"), undefined);
-  assert.equal(run("_referatValg().veileder_variant"), undefined);
-  assert.equal(element("veileder-variant-valg").hidden, true);
-});
-
 test("output format is locked while a final or live draft is in flight", () => {
   const {element, run} = workspace();
   run("_referatGenererer = true; _oppdaterReferatValgLaas()");
-  assert.equal(element("paragraf14-hake").disabled, true);
   assert.equal(element("referat-scenario").disabled, true);
-  assert.equal(element("veileder-variant").disabled, true);
   run("_referatGenererer = false; _liveReferatOppdaterer = true; _oppdaterReferatValgLaas()");
-  assert.equal(element("paragraf14-hake").disabled, true);
+  assert.equal(element("referat-scenario").disabled, true);
   run("_liveReferatOppdaterer = false; _oppdaterReferatValgLaas()");
-  assert.equal(element("paragraf14-hake").disabled, false);
-  assert.equal(element("veileder-variant").disabled, false);
-});
-
-test("adviser purpose changes payload and result title without touching notes or recording", () => {
-  const {element, run} = workspace();
-  element("referat-scenario").value = "veiledermote";
-  element("veileder-variant").value = "kartlegging";
-  element("paragraf14-hake").checked = false;
-  element("samtykke-hake").checked = true;
-  element("referat-redigert").value = "Reviewed notes";
-  run("oppdaterReferatMal()");
-  assert.equal(run("_referatValg().veileder_variant"), "kartlegging");
-  assert.match(run("_referatValgTittel(_referatValg())"), /Kartlegging/);
-  element("paragraf14-hake").checked = true;
-  assert.match(run("_referatValgTittel(_referatValg())"), /Begrenset.*Kartlegging/);
-  element("veileder-variant").value = "oppfolging";
-  run("oppdaterReferatMal()");
-  assert.equal(run("_referatValg().veileder_variant"), "oppfolging");
-  assert.match(run("_referatValgTittel(_referatValg())"), /Oppfølging/);
-  assert.equal(element("samtykke-hake").checked, true);
-  assert.equal(element("referat-redigert").value, "Reviewed notes");
+  assert.equal(element("referat-scenario").disabled, false);
 });
 
 test("custom template requires instructions and preset requests omit them", () => {
@@ -705,7 +609,7 @@ test("custom template requires instructions and preset requests omit them", () =
   assert.equal(run("_referatValg()"), null);
   element("referat-instruksjoner").value = "  Focus on decisions  ";
   assert.equal(run("_referatValg().instruksjoner"), "Focus on decisions");
-  element("referat-scenario").value = "generelt_mote";
+  element("referat-scenario").value = "generell_0_4";
   run("oppdaterReferatMal()");
   assert.equal(element("referat-egne-instruksjoner").hidden, true);
   assert.equal(run("_referatValg().instruksjoner"), undefined);
@@ -715,11 +619,8 @@ test("unified generation dispatches summary and referat using the selected audio
   const { element, run } = workspace();
   run('hentSammendrag = kilde => "summary:" + kilde; hentReferat = kilde => "referat:" + kilde;');
   element(".app-main-grid").dataset.lydkilde = "batch";
-  element("referat-scenario").value = "sammendrag";
-  assert.equal(run("hentReferatFraArbeidsflate()"), "summary:batch");
+  assert.equal(run("hentReferatFraArbeidsflate()"), "referat:batch");
   element(".app-main-grid").dataset.lydkilde = "sanntid";
-  assert.equal(run("hentReferatFraArbeidsflate()"), "summary:sanntid");
-  element("referat-scenario").value = "veiledermote";
   assert.equal(run("hentReferatFraArbeidsflate()"), "referat:sanntid");
 });
 
@@ -734,13 +635,13 @@ test("recording status hides duplicate recording text but preserves exceptional 
   assert.equal(element("sanntid-status-tekst").textContent, "WebSocket-feil");
 });
 
-test("live summary uses a summary job, not a referat scenario", async () => {
+test("live summary uses the rolling summary job, not a referat scenario", async () => {
   const { element, run } = workspace();
-  element("referat-scenario").value = "sammendrag";
+  element("referat-scenario").value = "basis_0_4";
   run('fetch = async (url, options) => { document.getElementById("request").value = url; document.getElementById("body").value = options.body; return {ok: true, json: async () => ({status: "ferdig", tekst: "Resultat"})}; }');
   await run('_triggerLiveReferat("Meeting transcript")');
-  assert.match(element("request").value, /^\/llm\/handlinger\/sammendrag\/jobber\//);
-  assert.deepEqual(JSON.parse(element("body").value), {transkripsjon: "Meeting transcript"});
+  assert.match(element("request").value, /^\/llm\/handlinger\/rullerende_referat\/jobber\//);
+  assert.deepEqual(JSON.parse(element("body").value), {transkripsjon: "Meeting transcript", scenario: "basis_0_4"});
 });
 
 test("summary generation shows section-processing progress instead of a stale countdown", async () => {
@@ -786,7 +687,7 @@ test("summary recovers a lost submission response and a disconnected status requ
       return {ok: true, json: async () => ({status: 'ferdig', tekst: 'Avtalt fredag.', modell: 'borealis-12b'})};
     };
   `);
-  element('referat-scenario').value = 'generelt_mote';
+  element('referat-scenario').value = 'generell_0_4';
   await run('hentReferat("sanntid")');
   assert.equal(element('error').textContent, '');
   assert.equal(element('result').textContent, 'Avtalt fredag.');

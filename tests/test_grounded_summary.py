@@ -393,7 +393,7 @@ def test_oversized_summary_routes_extract_and_verify_every_original_character(mo
     app = FastAPI()
     app.include_router(referat.router)
     with TestClient(app) as client:
-        response = client.post(endpoint, json={"transkripsjon": source, "scenario": "utfyllende_sammendrag"})
+        response = client.post(endpoint, json={"transkripsjon": source, "scenario": "egendefinert", "instruksjoner": "Kort."})
     assert response.status_code == 200, response.text
     if endpoint.endswith("/stream"):
         events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]

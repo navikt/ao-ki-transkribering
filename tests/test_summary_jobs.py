@@ -26,7 +26,7 @@ def test_summary_submission_is_idempotent_and_result_survives_status_connection(
     app = FastAPI()
     app.include_router(routes.router)
     key = str(uuid4())
-    payload = {"transkripsjon": "Vi avtaler fredag.", "scenario": "generelt_mote"}
+    payload = {"transkripsjon": "Vi avtaler fredag.", "scenario": "egendefinert", "instruksjoner": "Kort."}
     with TestClient(app) as client:
         url = f"/llm/handlinger/referat/jobber/{key}"
         assert client.post(url, json=payload).status_code == 202
@@ -37,7 +37,7 @@ def test_summary_submission_is_idempotent_and_result_survives_status_connection(
                 break
         assert state["status"] == "ferdig"
         assert state["tekst"] == "Vi avtaler fredag."
-        assert state["scenario"] == "generelt_mote"
+        assert state["scenario"] == "egendefinert"
         assert client.get(f"/llm/jobber/{key}").json()["tekst"] == state["tekst"]
         assert client.get(f"/llm/jobber/{key}").headers["cache-control"] == "no-store"
         assert "owner" not in state and "fingerprint" not in state
@@ -165,7 +165,7 @@ def test_production_owner_requires_identity_and_scopes_to_tenant(monkeypatch):
     assert "alice" not in owner
 
 
-@pytest.mark.parametrize("scenario", ["generelt_mote", "minimalt_sammendrag", "utfyllende_sammendrag", "egendefinert"])
+@pytest.mark.parametrize("scenario", ["egendefinert"])
 async def test_background_job_preserves_selected_prompt_and_output_budget(monkeypatch, tmp_path, scenario):
     from fastapi import Request, Response
 
@@ -190,6 +190,6 @@ async def test_background_job_preserves_selected_prompt_and_output_budget(monkey
     expected_system, expected_user, _ = routes._bygg_referat_prompt(payload)
     assert calls[0][0].startswith(expected_system + GROUNDING_RULES)
     assert calls[0][1].startswith(expected_user)
-    assert calls[0][2] == ({"max_tokens": 3072} if scenario == "utfyllende_sammendrag" else {})
+    assert calls[0][2] == {}
     result = await routes.llm_job_status(key, request, Response())
     assert result["status"] == "ferdig" and result["scenario"] == scenario

@@ -1,0 +1,35 @@
+id = "generell_0_4"
+title = "Generell 0.4"
+version = "0.4"
+mode = "ett_steg"
+model = "hf.co/NbAiLab/borealis-12b-gguf:Q4_K_M"
+cloud_model = "borealis-12b"
+based_on = "utfyllende_0_4"
+temperature = 0.1
+top_p = 0.9
+repeat_penalty = 1.05
+num_ctx = 32768
+max_tokens = 3072
+
+system_prompt = """
+Du hjelper med å lage sammendrag av møter og samtaler. Sammendraget skal kunne leses av alle som deltok, og av andre som ikke var med.
+"""
+
+user_prompt = """
+Under er en transkripsjon av et møte eller en samtale.
+
+<transkripsjon>
+{transkripsjon}
+</transkripsjon>
+
+Skriv et utfyllende sammendrag av møtet over på bokmål. Omtal deltakerne ved rolle når roller er oppgitt, ellers som "deltakerne". Ikke gjett hvem som er hvem, og ikke bruk "jeg" eller "vi" om noen av deltakerne.
+Skriv hver del som sammenhengende prosa med hele setninger, ikke som punktliste. Ta med relevant bakgrunn og detaljer slik at sammendraget er forståelig for noen som ikke var med i møtet, men unngå gjentakelser og småprat.
+
+Ta bare med det som ble sagt, og utelat det som er uklart. Spørsmål og forklaringer er ikke opplysninger om den som stilte eller svarte. Behold forbehold som "kanskje" og "tenker jeg". Skriv avtaler slik de ble avtalt, med hvem som gjør hva og når, uten å legge til hva som skjer hvis noe ikke går etter planen.
+
+Bruk disse overskriftene:
+Formålet med møtet
+Hovedpunkter
+Avtaler og neste steg
+Åpne spørsmål
+"""

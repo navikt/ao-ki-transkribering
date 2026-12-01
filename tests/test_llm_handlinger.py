@@ -31,17 +31,7 @@ def test_referat_scenarier_lister_faste_promptvalg():
     assert [scenario["id"] for scenario in scenarier] == [
         "basis_0_4",
         "utfyllende_0_4",
-        "utfyllende_0_3",
-        "basis_0_3",
-        "basis_0_2",
-        "utfyllende_0_2",
-        "basis_0_1",
-        "utfyllende_0_1",
-        "minimalt_sammendrag",
-        "utfyllende_sammendrag",
-        "veiledermote",
-        "generelt_mote",
-        "samarbeidsmote",
+        "generell_0_4",
         "egendefinert",
     ]
     assert [scenario["id"] for scenario in scenarier if scenario["standard"]] == ["basis_0_4"]
@@ -175,8 +165,8 @@ def test_llm_status_lister_modeller(monkeypatch):
     }
 
 
-@pytest.mark.parametrize("scenario", ["generelt_mote", "minimalt_sammendrag", "utfyllende_sammendrag"])
-def test_referat_bruker_valgt_scenario(monkeypatch, scenario):
+def test_egendefinert_referat_bruker_egne_instruksjoner(monkeypatch):
+    scenario = "egendefinert"
     app = FastAPI()
     app.include_router(router)
     klient = TestClient(app)
@@ -185,16 +175,18 @@ def test_referat_bruker_valgt_scenario(monkeypatch, scenario):
 
     res = klient.post(
         "/referat",
-        json={"transkripsjon": "Vi tok en beslutning.", "scenario": scenario},
+        json={"transkripsjon": "Vi tok en beslutning.", "scenario": scenario, "instruksjoner": "Kort."},
     )
 
     assert res.status_code == 200
     assert res.json()["scenario"] == scenario
     system_prompt, bruker_prompt, _modell = kall.await_args.args
-    from worker.prompts.handlinger import hent_referat_scenario
-    assert system_prompt.startswith(hent_referat_scenario(scenario).system_prompt + GROUNDING_RULES)
+    expected_system, _, _ = referat_routes._bygg_referat_prompt(
+        referat_routes.LlmForesporsel(transkripsjon="Vi tok en beslutning.", scenario=scenario, instruksjoner="Kort."))
+    assert system_prompt.startswith(expected_system + GROUNDING_RULES)
     assert "Vi tok en beslutning." in bruker_prompt
-    assert kall.await_args.kwargs == ({"max_tokens": 3072} if scenario == "utfyllende_sammendrag" else {})
+    assert "Kort." in bruker_prompt
+    assert kall.await_args.kwargs == {}
 
 
 def test_ukjent_referat_scenario_gir_400():
@@ -222,9 +214,9 @@ def test_referat_uten_scenario_bruker_basis_0_4(monkeypatch):
     assert "Formålet med møtet" in kall.await_args.args[1]
 
 
-@pytest.mark.parametrize("scenario", ["generelt_mote", "veiledermote", "samarbeidsmote", "minimalt_sammendrag", "utfyllende_sammendrag"])
-def test_live_referat_bruker_motetype(monkeypatch, scenario):
+def test_live_referat_bruker_egendefinert_mal(monkeypatch):
     from worker.prompts.handlinger import hent_referat_scenario
+    scenario = "egendefinert"
 
     calls = []
 
@@ -237,16 +229,17 @@ def test_live_referat_bruker_motetype(monkeypatch, scenario):
     app.include_router(router)
     response = TestClient(app).post(
         "/referat/rullerende/stream",
-        json={"transkripsjon": "Vi avtaler mandag.", "scenario": scenario},
+        json={"transkripsjon": "Vi avtaler mandag.", "scenario": scenario, "instruksjoner": "Kort."},
     )
-    expected = scenario or "generelt_mote"
+    expected = scenario
     assert response.status_code == 200
     assert f'"scenario": "{expected}"' in response.text
     assert "Vi avtaler mandag." in calls[0][1]
     limit = hent_referat_scenario(expected).max_tokens
     assert calls[0][2] == ({"max_tokens": limit} if limit else {})
     expected_system, _, _ = referat_routes._bygg_referat_prompt(
-        referat_routes.LlmForesporsel(transkripsjon="Vi avtaler mandag.", scenario=scenario), rullerende=True,
+        referat_routes.LlmForesporsel(transkripsjon="Vi avtaler mandag.", scenario=scenario, instruksjoner="Kort."),
+        rullerende=True,
     )
     assert calls[0][0].startswith(expected_system + GROUNDING_RULES)
     assert "Møtet pågår" in calls[0][1]

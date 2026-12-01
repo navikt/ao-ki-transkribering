@@ -11,9 +11,7 @@ class MeetingWorkspace {
       this.el("workspace-models").appendChild(this.el(id).closest("label"));
     }
     this.el("workspace-audio-diagnostics").appendChild(this.el("mikrofon-diagnostikk"));
-    for (const id of ["veileder-variant-valg", "referat-avgrensning", "referat-egne-instruksjoner"]) {
-      this.el("workspace-prompt").appendChild(this.el(id));
-    }
+    this.el("workspace-prompt").appendChild(this.el("referat-egne-instruksjoner"));
     for (const field of this.fields) this.el("workspace-" + field).addEventListener("input", () => this.changed());
     this.el("workspace-prompt-diff").addEventListener("toggle", () => this.renderDiff());
     this.el("advanced-workspace").querySelector('[role="tablist"]').addEventListener("keydown", event => {
@@ -30,7 +28,7 @@ class MeetingWorkspace {
 
   el(id) { return document.getElementById(id); }
 
-  versioned(scenario) { return /^(basis|utfyllende)_\d+_\d+$/.test(scenario); }
+  versioned(scenario) { return /^(basis|utfyllende|generell)_\d+_\d+$/.test(scenario); }
 
   setView(view) {
     if (!["simple", "advanced"].includes(view)) return;
@@ -138,7 +136,7 @@ class MeetingWorkspace {
     this.el("workspace-prompt-diff-text").textContent = "";
     for (const field of this.fields) this.el("workspace-" + field).value = "";
     if (!this.versioned(scenario)) {
-      this.el("workspace-prompt-status").textContent = "Tidligere mal · parameterredigering er ikke tilgjengelig";
+      this.el("workspace-prompt-status").textContent = "Egendefinert mal · parameterredigering er ikke tilgjengelig";
       return;
     }
     this.el("workspace-prompt-status").textContent = "Henter tekstmal …";

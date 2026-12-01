@@ -120,7 +120,7 @@ async def main(args):
     digest = hashlib.sha256(raw).hexdigest()
     args.output.mkdir(mode=0o700, parents=False, exist_ok=False)
     args.output.chmod(0o700)
-    request = llm.LlmForesporsel(transkripsjon=source, scenario="utfyllende_sammendrag")
+    request = llm.LlmForesporsel(transkripsjon=source, scenario="utfyllende_0_4")
     build = lambda text: _bygg_referat_prompt(request.model_copy(update={"transkripsjon": text}))[:2]
     llm._OPTIONS["num_ctx"] = 32768
     manifest = {

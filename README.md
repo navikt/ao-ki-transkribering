@@ -11,17 +11,16 @@ låses for hele opptaket, også ved gjenoppretting; referatmodellen kan byttes f
 neste generering uten å transkribere lyden på nytt. I lokal modus brukes den
 konfigurerte modellen.
 
-De to hovedmalene er **Basis 0.4** (standard) og **Utfyllende 0.4**. Versjon 0.1, 0.2, Basis 0.3 og Utfyllende 0.3 er uendret og finnes sammen med eldre maler
-under **Tidligere maler**. 0.3 kontrollerer svarstrukturen før referatet vises,
-men bekrefter ikke at innholdet er riktig. Basis 0.4 har egne overskrifter og
-ingen strukturkontroll.
+Tekstmalene er **Basis 0.4** (standard), **Utfyllende 0.4**, **Generell 0.4**
+(nøytralt, uten Nav-kontekst) og **Egendefinert**. De versjonerte malene har egne
+overskrifter og ingen strukturkontroll.
 Se [promptoppsettet](møtereferat_prompt.md) for versjoner og forskjeller.
 
 **Enkel** visning er standard: opptak, lydstatus og referat, med transkripsjon og
 redigering sammenfoldet. **Avansert** viser transkripsjon, modellvalg, prompteditor
 og diagnostikk. Bytte av visning avbryter ikke opptak eller generering.
 De tre versjonerte malene kan tilpasses midlertidig med egne system-/brukerprompter,
-temperature, top-p, repetisjonsstraff (for 0.2 og 0.3) og svartokens (128–8192).
+temperature, top-p, repetisjonsstraff og svartokens (128–8192).
 Kontekstgrensen er skrivebeskyttet.
 Egne innstillinger gjelder også i enkel visning og er tydelig merket.
 Tilpasninger lagres bare i sidens minne; eksporter en JSON-variant for å beholde dem.
@@ -406,10 +405,7 @@ for å lage et utkast fra transkripsjonen.
 ### Sanntidsmodus
 Klikk **Start opptak** for å transkribere direkte fra mikrofon. Referatutkastet oppdateres automatisk underveis (~hvert 150. nye ord) slik at det er ferdig når møtet avsluttes.
 
-Velg **Lydkilde** for lydfil eller mikrofon (sanntid). Bekreftelsen gjelder opptak og databehandling;
-**Begrenset §14a-referat** er et separat, valgfritt formatvalg for Veiledermøte,
-ikke en samtykke- eller tilgangstillatelse. Møteformål kan være Kartlegging eller
-Oppfølging (standard innenfor denne malen).
+Velg **Lydkilde** for lydfil eller mikrofon (sanntid). Bekreftelsen gjelder opptak og databehandling.
 Velg **Tekstmal** og **Generer** i utkastkolonnen for sammendrag eller ulike referater fra samme transkripsjon.
 **Egendefinert** tar egne instruksjoner om struktur og vektlegging (maks 4000 tegn);
 systemreglene om faktabasert innhold beholdes. Valgt tekstmal gjelder også live-utkast.

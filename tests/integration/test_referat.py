@@ -19,7 +19,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 import pytest
 
 from worker.ollama.klient import stream_tokens, MODELL
-from worker.prompts import SYSTEM_REFERAT, BRUKER_REFERAT
+from worker.prompts.versions import BASIS_0_4
+
+SYSTEM_REFERAT, BRUKER_REFERAT = BASIS_0_4.system_prompt, BASIS_0_4.user_prompt
 from worker.prompts.normalisering import normaliser_til_bokmal
 
 
@@ -35,12 +37,11 @@ async def _kjoer_referat(fil: Path, modell: str | None, debug: bool = False) -> 
         # Raw mode: dump chunks directly from Ollama to diagnose state machine
         import httpx as _httpx
         from worker.ollama.klient import URL, _OPTIONS
-        from worker.prompts import SYSTEM_REFERAT as _SYS
         import json as _json
         chunk_count = 0
         async with _httpx.AsyncClient(timeout=_httpx.Timeout(10.0, read=300.0)) as klient:
             async with klient.stream("POST", f"{URL}/api/generate", json={
-                "model": modell or MODELL, "system": _SYS, "prompt": prompt,
+                "model": modell or MODELL, "system": SYSTEM_REFERAT, "prompt": prompt,
                 "stream": True, "think": False, "options": _OPTIONS,
             }) as resp:
                 async for linje in resp.aiter_lines():

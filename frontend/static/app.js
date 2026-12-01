@@ -88,13 +88,6 @@ if (samtykkeHake) {
 }
 
 function oppdaterMoteBekreftelse() {
-  const veiledermote = _valgtReferatScenario() === "veiledermote" && document.getElementById("paragraf14-hake").checked;
-  const gjennomgang = veiledermote
-    ? "Gjennomgå transkripsjonen før bruk og fjern informasjon om kommunale tjenester (§15) før eventuell lagring i NAV-statlige systemer."
-    : "Gjennomgå transkripsjonen og fjern opplysninger som ikke skal brukes eller lagres videre.";
-  document.getElementById("paragraf15-advarsel").textContent = gjennomgang;
-  document.getElementById("sanntid-gjennomgang").textContent = gjennomgang;
-  document.getElementById("sanntid-gjennomgang").hidden = !veiledermote;
   settLydInngangAktivert(samtykkeHake.checked);
 }
 
@@ -734,32 +727,13 @@ async function lastReferatScenarier() {
     if (!_referatScenarier.length) return;
     const valgt = velger.value;
     velger.innerHTML = "";
-    const legacy = document.createElement("optgroup");
-    legacy.label = "Tidligere maler";
-    for (const scenario of [{ id: "sammendrag", tittel: "Sammendrag" }, ..._referatScenarier]) {
+    for (const scenario of _referatScenarier) {
       const option = document.createElement("option");
       option.value = scenario.id;
       option.textContent = _referatScenarioTittel(scenario.id);
       option.title = scenario.beskrivelse || "";
       option.selected = scenario.id === valgt || (!valgt && scenario.standard);
-      (scenario.prompt && scenario.current !== false ? velger : legacy).appendChild(option);
-    }
-    velger.appendChild(legacy);
-    const varianter = _referatScenarier.find(scenario => scenario.id === "veiledermote")?.varianter;
-    const variantVelger = document.getElementById("veileder-variant");
-    if (varianter?.length && variantVelger) {
-      const tidligereValg = variantVelger.value;
-      const valgtVariant = varianter.some(variant => variant.id === tidligereValg)
-        ? tidligereValg : varianter.find(variant => variant.standard)?.id;
-      variantVelger.innerHTML = "";
-      for (const variant of varianter) {
-        const option = document.createElement("option");
-        option.value = variant.id;
-        option.textContent = variant.tittel;
-        option.title = variant.beskrivelse;
-        option.selected = variant.id === valgtVariant;
-        variantVelger.appendChild(option);
-      }
+      velger.appendChild(option);
     }
     oppdaterReferatMal();
   } catch {
@@ -791,8 +765,8 @@ async function _triggerLiveReferat(transkripsjon) {
   _liveReferatReader = {cancel: () => controller.abort()};
   try {
     const data = await _genererLlmJobb(
-      valg.scenario === "sammendrag" ? "sammendrag" : "rullerende_referat",
-      {transkripsjon, ...(valg.scenario === "sammendrag" ? {} : valg)},
+      "rullerende_referat",
+      {transkripsjon, ...valg},
       melding => _settLiveReferatStatus(melding, true), controller.signal,
     );
     _liveReferatTekst = data.tekst;
@@ -1473,8 +1447,6 @@ function _valgtReferatScenario() {
 
 function oppdaterReferatMal() {
   document.getElementById("referat-egne-instruksjoner").hidden = _valgtReferatScenario() !== "egendefinert";
-  document.getElementById("referat-avgrensning").hidden = _valgtReferatScenario() !== "veiledermote";
-  document.getElementById("veileder-variant-valg").hidden = _valgtReferatScenario() !== "veiledermote";
   oppdaterMoteBekreftelse();
   document.getElementById("referat-mal-status").textContent = "";
   globalThis.meetingWorkspace?.syncPrompt();
@@ -1482,11 +1454,6 @@ function oppdaterReferatMal() {
 
 function _referatValg(visFeil = true) {
   const scenario = _valgtReferatScenario();
-  if (scenario === "veiledermote") return {
-    scenario,
-    veileder_variant: document.getElementById("veileder-variant").value || "oppfolging",
-    begrenset_referat: document.getElementById("paragraf14-hake").checked,
-  };
   if (scenario !== "egendefinert") {
     if (globalThis.meetingWorkspace && !meetingWorkspace.validate(visFeil)) return null;
     const overrides = globalThis.meetingWorkspace?.overrides();
@@ -1502,17 +1469,12 @@ function _referatValg(visFeil = true) {
 }
 
 function _referatValgTittel(valg) {
-  const tittel = valg.begrenset_referat ? "Begrenset §14a-referat" : _referatScenarioTittel(valg.scenario);
-  if (valg.scenario !== "veiledermote") return tittel;
-  const variant = valg.veileder_variant === "kartlegging" ? "Kartlegging" : "Oppfølging";
-  return tittel + " – " + variant;
+  return _referatScenarioTittel(valg.scenario);
 }
 
 function _oppdaterReferatValgLaas() {
   const laast = _referatGenererer || _liveReferatOppdaterer;
   document.getElementById("referat-scenario").disabled = laast;
-  document.getElementById("paragraf14-hake").disabled = laast;
-  document.getElementById("veileder-variant").disabled = laast;
   const model = document.getElementById("referat-modell");
   model.disabled = laast || model.dataset.choices !== "multiple";
   globalThis.meetingWorkspace?.setBusy(laast);
@@ -1520,25 +1482,14 @@ function _oppdaterReferatValgLaas() {
 
 function hentReferatFraArbeidsflate() {
   const kilde = document.querySelector(".app-main-grid").dataset.lydkilde || "batch";
-  return _valgtReferatScenario() === "sammendrag" ? hentSammendrag(kilde) : hentReferat(kilde);
+  return hentReferat(kilde);
 }
 
 function _referatScenarioTittel(scenarioId) {
   const titler = {
     basis_0_4: "Basis 0.4",
-    basis_0_3: "Basis 0.3",
     utfyllende_0_4: "Utfyllende 0.4",
-    utfyllende_0_3: "Utfyllende 0.3",
-    basis_0_2: "Basis 0.2",
-    utfyllende_0_2: "Utfyllende 0.2",
-    basis_0_1: "Basis 0.1",
-    utfyllende_0_1: "Utfyllende 0.1",
-    minimalt_sammendrag: "Minimalt sammendrag",
-    utfyllende_sammendrag: "Utfyllende sammendrag",
-    sammendrag: "Kort NAV-sammendrag",
-    generelt_mote: "Generelt referat",
-    veiledermote: "Veilederreferat",
-    samarbeidsmote: "Samarbeidsreferat",
+    generell_0_4: "Generell 0.4",
     egendefinert: "Egendefinert",
   };
   if (titler[scenarioId]) return titler[scenarioId];

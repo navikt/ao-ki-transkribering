@@ -99,7 +99,7 @@ class SummaryJobs:
                 self._dequeue(key)
                 metadata = self.store.read(key)
                 with self.telemetry.track("summary_job"), track_llm(
-                    "summary", template=metadata.get("scenario"), variant=metadata.get("veileder_variant"),
+                    "summary", template=metadata.get("scenario"),
                 ) as observation:
                     span = observation.get("span")
                     self.store.update_path(path, {"trace_id": span.trace_id if span else None})

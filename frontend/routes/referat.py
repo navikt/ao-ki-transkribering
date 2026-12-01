@@ -12,7 +12,6 @@ from frontend.identity import authentication_required, owner_id
 from frontend.long_transcript import TranscriptProcessingError, generate, with_heartbeats
 from frontend.compact_summary import generate as generate_grounded
 from frontend.summary_jobs import SummaryJobs
-from frontend.output_contract import released_contract
 from shared.core.runtime import job_store
 from shared.core.settings import LLM_MODELL
 from shared.services.jobs import JobStore
@@ -34,8 +33,7 @@ from worker.prompts import (
     list_referat_scenarier,
     normaliser_til_bokmal,
 )
-from worker.prompts.handlinger import LlmHandling, STANDARD_VEILEDER_VARIANT, VEILEDER_VARIANTER
-from worker.prompts.motereferat import SYSTEM_REFERAT, BRUKER_REFERAT, SYSTEM_VEILEDER_BASIS
+from worker.prompts.handlinger import LlmHandling
 from worker.prompts.versions import load_texts
 
 _PROMPTS = load_texts("meeting_fragments_0_1")
@@ -68,10 +66,6 @@ def _bygg_referat_prompt(foresporsel: LlmForesporsel, *, rullerende: bool = Fals
     scenario = hent_referat_scenario(foresporsel.scenario)
     if scenario is None:
         raise HTTPException(status_code=400, detail=f"Ukjent referat-scenario: {foresporsel.scenario}")
-    if foresporsel.begrenset_referat and scenario.id != "veiledermote":
-        raise HTTPException(status_code=400, detail="Begrenset referat krever veiledermalen")
-    if foresporsel.veileder_variant is not None and scenario.id != "veiledermote":
-        raise HTTPException(status_code=400, detail="Møteformål krever veiledermalen")
     tekst = foresporsel.transkripsjon
     if scenario.profile:
         if foresporsel.instruksjoner:
@@ -80,22 +74,6 @@ def _bygg_referat_prompt(foresporsel: LlmForesporsel, *, rullerende: bool = Fals
             return (foresporsel.overrides.system_prompt,
                     foresporsel.overrides.user_prompt.replace("{transkripsjon}", tekst), scenario.id)
         return scenario.system_prompt, scenario.bygg_bruker_prompt(tekst), scenario.id
-    if scenario.id == "veiledermote":
-        if foresporsel.instruksjoner:
-            raise HTTPException(status_code=400, detail="Egne instruksjoner krever egendefinert referat-mal")
-        variant = VEILEDER_VARIANTER[foresporsel.veileder_variant or STANDARD_VEILEDER_VARIANT]
-        if foresporsel.begrenset_referat:
-            if rullerende:
-                handling = _hent_eller_404("rullerende_referat")
-                system, user = handling.system_prompt, handling.bygg_bruker_prompt(tekst)
-            else:
-                system, user = SYSTEM_REFERAT, BRUKER_REFERAT.format(transkripsjon=tekst)
-            system = SYSTEM_VEILEDER_BASIS + "\n\n" + system
-        else:
-            system, user = scenario.system_prompt, scenario.bygg_bruker_prompt(tekst)
-        if rullerende:
-            user += _PROMPTS["ADVISER_LIVE_SUFFIX"]
-        return system + "\n\n" + variant["instruksjoner"], user, scenario.id
     if scenario.id == "egendefinert":
         instruksjoner = (foresporsel.instruksjoner or "").strip()
         if not instruksjoner:
@@ -155,13 +133,6 @@ def _sse_melding_for_llm(exc: httpx.HTTPStatusError) -> str:
     return f"AI-proxy svarte med feil: {exc.response.status_code}"
 
 
-def _veileder_valg(foresporsel: LlmForesporsel, scenario: str | None) -> dict:
-    if scenario != "veiledermote":
-        return {}
-    return {"veileder_variant": foresporsel.veileder_variant or STANDARD_VEILEDER_VARIANT,
-            "begrenset_referat": foresporsel.begrenset_referat}
-
-
 async def _kjor_handling(handling_id: str, foresporsel: LlmForesporsel):
     if not foresporsel.transkripsjon.strip():
         raise HTTPException(status_code=400, detail="Transkripsjon mangler")
@@ -193,7 +164,6 @@ async def _kjor_handling(handling_id: str, foresporsel: LlmForesporsel):
         svar["advarsler"] = warnings
     if scenario_id:
         svar["scenario"] = scenario_id
-    svar.update(_veileder_valg(foresporsel, scenario_id))
     return svar
 
 
@@ -204,10 +174,6 @@ def _bygg_handling_prompt(handling: LlmHandling, foresporsel: LlmForesporsel) ->
             raise HTTPException(400, "Avanserte innstillinger krever en versjonert tekstmal")
     if handling.id in {"referat", "rullerende_referat"}:
         return _bygg_referat_prompt(foresporsel, rullerende=handling.id == "rullerende_referat")
-    if foresporsel.begrenset_referat:
-        raise HTTPException(status_code=400, detail="Begrenset referat krever veiledermalen")
-    if foresporsel.veileder_variant is not None:
-        raise HTTPException(status_code=400, detail="Møteformål krever veiledermalen")
     if handling.id == "sammendrag":
         return handling.system_prompt, handling.bygg_bruker_prompt(foresporsel.transkripsjon), None
     return handling.system_prompt, _bygg_prompt(handling, foresporsel.transkripsjon), None
@@ -229,13 +195,10 @@ def _handling_events(handling, foresporsel, *, stream=None):
             foresporsel.modell, call=partial(kall_llm, raw=True, generation=generation),
             max_tokens=options.max_tokens if options and options.max_tokens is not None else profile.max_tokens,
             context_tokens=profile.num_ctx, count=count_llm_tokens,
-            output_contract=released_contract(profile, options),
         )
     grounded = handling.id in {"referat", "rullerende_referat", "sammendrag"}
     engine = generate_grounded if grounded else generate
-    options = {"comprehensive": handling.id != "sammendrag" and foresporsel.scenario != "minimalt_sammendrag"} if grounded else {"stream": stream}
-    if grounded and foresporsel.begrenset_referat:
-        options["source_quotes"] = False
+    options = {"comprehensive": handling.id != "sammendrag"} if grounded else {"stream": stream}
     return engine(
         foresporsel.transkripsjon,
         lambda text: _bygg_handling_prompt(handling, foresporsel.model_copy(update={"transkripsjon": text}))[:2],
@@ -302,11 +265,6 @@ async def start_llm_job(handling_id: str, jobb_id: UUID, foresporsel: LlmForespo
     handling = _hent_eller_404(handling_id)
     _system, _user, scenario = _bygg_handling_prompt(handling, foresporsel)
     fingerprint_input = foresporsel.model_dump()
-    if not foresporsel.begrenset_referat:
-        # Preserve fingerprints of requests submitted before this optional field existed.
-        fingerprint_input.pop("begrenset_referat")
-    if foresporsel.veileder_variant is None:
-        fingerprint_input.pop("veileder_variant")
     if foresporsel.overrides is None:
         fingerprint_input.pop("overrides")
     fingerprint = hashlib.sha256(json.dumps(
@@ -328,7 +286,6 @@ async def start_llm_job(handling_id: str, jobb_id: UUID, foresporsel: LlmForespo
             "modell": foresporsel.modell or LLM_MODELL, "handling": handling.id, "scenario": scenario,
             "feedback_source": foresporsel.transkripsjon,
             **_prompt_metadata(handling, foresporsel),
-            **_veileder_valg(foresporsel, scenario),
         }, run, _job_error)
     finally:
         meeting_id.reset(token)
@@ -358,7 +315,6 @@ def _stream_handling(handling_id: str, foresporsel: LlmForesporsel):
             "handling": handling.id,
             "scenario": scenario_id,
             **_prompt_metadata(handling, foresporsel),
-            **_veileder_valg(foresporsel, scenario_id),
         })
         try:
             events = _handling_events(handling, foresporsel, stream=stream_llm_tokens)
@@ -371,7 +327,6 @@ def _stream_handling(handling_id: str, foresporsel: LlmForesporsel):
                             event["tekst"] = normaliser_til_bokmal(event["tekst"])
                         event.update(modell=valgt_modell, handling=handling.id, scenario=scenario_id)
                         event.update(_prompt_metadata(handling, foresporsel))
-                        event.update(_veileder_valg(foresporsel, scenario_id))
                     yield sse(event)
         except httpx.ConnectError:
             yield sse({"type": "feil", "melding": "Kan ikke nå AI-proxyen"})

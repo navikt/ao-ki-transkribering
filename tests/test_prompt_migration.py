@@ -20,10 +20,9 @@ SNAPSHOT = RELEASE["sha256"]
 @pytest.mark.parametrize("key,expected", SNAPSHOT.items())
 def test_migrated_prompts_preserve_exact_text(key, expected):
     if key.startswith("route:"):
-        _, scenario, live, variant, restricted = key.split(":")
+        _, scenario, live = key.split(":")
         request = LlmForesporsel(transkripsjon="Taler 1: Hei {navn}.\nVi avtaler ingenting.", scenario=scenario,
-            instruksjoner="Bevar {klammer}." if scenario == "egendefinert" else None,
-            veileder_variant=None if variant == "None" else variant, begrenset_referat=restricted == "True")
+            instruksjoner="Bevar {klammer}.")
         system, user, _ = _bygg_referat_prompt(request, rullerende=live == "True")
         text = system + "\0" + user
     elif key.startswith("draft_rules:"):
@@ -40,15 +39,12 @@ def test_released_toml_definitions_keep_their_checksum(name, expected):
     assert hashlib.sha256((DEFINITIONS / name).read_bytes()).hexdigest() == expected
 
 
-def test_migrated_legacy_prompts_do_not_opt_into_basis_mode():
+def test_only_current_prompts_are_versioned_scenarios():
     from worker.prompts.handlinger import REFERAT_SCENARIER, STANDARD_REFERAT_SCENARIO
     assert STANDARD_REFERAT_SCENARIO == "basis_0_4"
-    current = {"basis_0_1", "utfyllende_0_1", "basis_0_2", "utfyllende_0_2",
-               "basis_0_3", "utfyllende_0_3", "basis_0_4", "utfyllende_0_4"}
-    assert {name for name, scenario in REFERAT_SCENARIER.items() if scenario.profile} == current
-    assert all(scenario.profile is None for name, scenario in REFERAT_SCENARIER.items() if name not in current)
-    assert REFERAT_SCENARIER["utfyllende_sammendrag"].max_tokens == 3072
-    assert REFERAT_SCENARIER["veiledermote"].max_tokens == 2048
+    assert {name for name, scenario in REFERAT_SCENARIER.items() if scenario.profile} == {
+        "basis_0_4", "utfyllende_0_4", "generell_0_4"}
+    assert REFERAT_SCENARIER["egendefinert"].profile is None
 
 
 @pytest.mark.parametrize("path", sorted((Path(__file__).parents[1] / "worker/prompts/versions").glob("*.toml")))
@@ -64,7 +60,7 @@ def test_every_prompt_definition_loads_and_is_read_only(path):
             load_texts(path.stem)["new"] = "changed"
 
 
-@pytest.mark.parametrize("name", ["../basis_0_1", "/basis_0_1", "basis_0_1.toml", "", None])
+@pytest.mark.parametrize("name", ["../basis_0_4", "/basis_0_4", "basis_0_4.toml", "", None])
 def test_prompt_loader_rejects_paths_and_invalid_names(name):
     with pytest.raises(ValueError, match="Invalid prompt definition name"):
         load_definition(name)

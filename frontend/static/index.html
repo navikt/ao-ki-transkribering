@@ -216,7 +216,6 @@
   <div class="transkripsjon-kolonne">
   <div id="sanntid-resultat">
     <h2 class="seksjon-tittel">Transkripsjon</h2>
-    <div class="info-boks info-boks--advarsel" id="sanntid-gjennomgang" hidden></div>
     <div class="tomtilstand" id="sanntid-tomtilstand">Start opptaket for å transkribere møtet.</div>
       <!-- ── Transkripsjon ── -->
       <div class="modul-kort" id="modul-transkripsjon" style="display:none">
@@ -289,34 +288,9 @@
         <select id="referat-scenario" onchange="oppdaterReferatMal()">
           <option value="basis_0_4" selected>Basis 0.4</option>
           <option value="utfyllende_0_4">Utfyllende 0.4</option>
-          <optgroup label="Tidligere maler">
-          <option value="utfyllende_0_3">Utfyllende 0.3</option>
-          <option value="basis_0_3">Basis 0.3</option>
-          <option value="basis_0_2">Basis 0.2</option>
-          <option value="utfyllende_0_2">Utfyllende 0.2</option>
-          <option value="basis_0_1">Basis 0.1</option>
-          <option value="utfyllende_0_1">Utfyllende 0.1</option>
-          <option value="minimalt_sammendrag">Minimalt sammendrag</option>
-          <option value="utfyllende_sammendrag">Utfyllende sammendrag</option>
-          <option value="sammendrag">Kort NAV-sammendrag</option>
-          <option value="generelt_mote">Generelt referat</option>
-          <option value="veiledermote">Veilederreferat</option>
-          <option value="samarbeidsmote">Samarbeidsreferat</option>
+          <option value="generell_0_4">Generell 0.4</option>
           <option value="egendefinert">Egendefinert</option>
-          </optgroup>
         </select>
-      </label>
-      <label id="veileder-variant-valg" class="scenario-velger" hidden>
-        <span>Møteformål</span>
-        <select id="veileder-variant" onchange="oppdaterReferatMal()">
-          <option value="kartlegging">Kartlegging</option>
-          <option value="oppfolging" selected>Oppfølging</option>
-        </select>
-      </label>
-      <label id="referat-avgrensning" class="checkbox-label" hidden>
-        <input type="checkbox" class="checkbox-input" role="switch" id="paragraf14-hake"
-               onchange="oppdaterReferatMal()" />
-        Begrenset §14a-referat
       </label>
       <div id="referat-egne-instruksjoner" hidden>
         <label for="referat-instruksjoner">Egne instruksjoner</label>

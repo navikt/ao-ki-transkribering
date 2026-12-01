@@ -22,7 +22,7 @@ function workspace() {
     });
     return nodes.get(id);
   };
-  el("referat-scenario").value = "basis_0_1";
+  el("referat-scenario").value = "basis_0_4";
   const definition = id => ({prompt: {id, title: id, version: "0.1"}, system_prompt: "System " + id,
     user_prompt: "Source: {transkripsjon}", temperature: 0.2, top_p: 0.9, max_tokens: 2048, context_tokens: 32768});
   const context = vm.createContext({
@@ -69,10 +69,10 @@ test("baseline sends no overrides; custom variants survive view and template swi
   run("meetingWorkspace.changed(); meetingWorkspace.setView('simple')");
   assert.equal(el("workspace-custom-indicator").hidden, false);
   assert.equal(run("meetingWorkspace.overrides().system_prompt"), "Custom system");
-  el("referat-scenario").value = "utfyllende_0_1";
+  el("referat-scenario").value = "utfyllende_0_4";
   await run("meetingWorkspace.syncPrompt()");
   assert.equal(run("meetingWorkspace.overrides()"), null);
-  el("referat-scenario").value = "basis_0_1";
+  el("referat-scenario").value = "basis_0_4";
   await run("meetingWorkspace.syncPrompt()");
   assert.equal(el("workspace-system").value, "Custom system");
   run("meetingWorkspace.resetPrompt()");
@@ -95,15 +95,15 @@ test("invalid parameters and missing source marker block generation", async () =
 test("an out-of-order template response cannot overwrite the current draft or unlock a busy editor", async () => {
   const {el, run} = await loaded();
   run("globalThis.responses = []; appFetch = url => new Promise(resolve => responses.push(resolve));");
-  el("referat-scenario").value = "utfyllende_0_2";
+  el("referat-scenario").value = "generell_0_4";
   const old = run("meetingWorkspace.syncPrompt()");
-  el("referat-scenario").value = "utfyllende_0_1";
+  el("referat-scenario").value = "utfyllende_0_4";
   const current = run("meetingWorkspace.syncPrompt()");
   run(`meetingWorkspace.setBusy(true); responses[1]({ok:true, json:async()=>({
-    prompt:{id:'utfyllende_0_1',title:'Utfyllende'}, system_prompt:'New',user_prompt:'{transkripsjon}',
+    prompt:{id:'utfyllende_0_4',title:'Utfyllende'}, system_prompt:'New',user_prompt:'{transkripsjon}',
     temperature:0.2,top_p:0.9,max_tokens:3072,context_tokens:32768})});`);
   await current;
-  run(`responses[0]({ok:true,json:async()=>({prompt:{id:'utfyllende_0_2'},system_prompt:'Old'})});`);
+  run(`responses[0]({ok:true,json:async()=>({prompt:{id:'generell_0_4'},system_prompt:'Old'})});`);
   await old;
   assert.equal(el("workspace-system").value, "New");
   assert.equal(el("workspace-prompt-fields").disabled, true);
@@ -117,7 +117,7 @@ test("prompt diff escapes HTML and request diagnostics do not include prompt tex
   assert.doesNotMatch(el("workspace-prompt-diff-text").innerHTML, /<script>/);
   assert.match(el("workspace-prompt-diff-text").innerHTML, /&lt;script&gt;/);
   run(`meetingWorkspace.captureRequest({transkripsjon:'Private source',modell:'borealis-12b',
-    scenario:'basis_0_1',overrides:meetingWorkspace.overrides()})`);
+    scenario:'basis_0_4',overrides:meetingWorkspace.overrides()})`);
   assert.equal(el("workspace-request-source").value, "Private source");
   assert.equal(el("workspace-request-system").value, "<script>unsafe</script>");
   assert.equal(el("workspace-request-user").value, "Source: Private source");
@@ -146,7 +146,7 @@ test("automatic summaries do not switch the user's view for an invalid draft", a
 
 test("a failed template load blocks generation and offers an explicit retry", async () => {
   const {el, run} = await loaded();
-  el("referat-scenario").value = "utfyllende_0_2";
+  el("referat-scenario").value = "generell_0_4";
   run("appFetch = async () => {throw new Error('offline');}");
   await run("meetingWorkspace.syncPrompt()");
   assert.equal(el("workspace-prompt-retry").hidden, false);
@@ -155,10 +155,10 @@ test("a failed template load blocks generation and offers an explicit retry", as
   assert.equal(run("meetingWorkspace.overrides()"), null);
 });
 
-test("0.2 loads its repetition penalty, validates edits and retains the released baseline", async () => {
+test("0.4 loads its repetition penalty, validates edits and retains the released baseline", async () => {
   const {el, run} = await loaded();
-  el("referat-scenario").value = "basis_0_2";
-  run(`appFetch = async () => ({ok:true,json:async()=>({prompt:{id:'basis_0_2',title:'Basis 0.2'},
+  el("referat-scenario").value = "generell_0_4";
+  run(`appFetch = async () => ({ok:true,json:async()=>({prompt:{id:'generell_0_4',title:'Generell 0.4'},
     system_prompt:'System',user_prompt:'{transkripsjon}',temperature:0.2,top_p:0.9,
     max_tokens:2048,repeat_penalty:1.2,context_tokens:32768})});`);
   await run("meetingWorkspace.syncPrompt()");
@@ -178,7 +178,7 @@ test("0.2 loads its repetition penalty, validates edits and retains the released
   assert.equal(run("meetingWorkspace.overrides()"), null);
 });
 
-test("the editor falls back to Basis 0.3 when no template is selected", async () => {
+test("the editor falls back to Basis 0.4 when no template is selected", async () => {
   const {el, run} = await loaded();
   el("referat-scenario").value = "";
   await run("meetingWorkspace.syncPrompt()");
@@ -186,14 +186,14 @@ test("the editor falls back to Basis 0.3 when no template is selected", async ()
   assert.equal(el("workspace-prompt-fields").disabled, false);
 });
 
-test("0.3 profiles are editable with their released output budgets and reset without changing the baseline", async () => {
+test("0.4 profiles are editable with their released output budgets and reset without changing the baseline", async () => {
   const {el, run} = await loaded();
   for (const [id, title, budget] of [
-    ["basis_0_3", "Basis 0.3", 3072],
-    ["utfyllende_0_3", "Utfyllende 0.3", 4096],
+    ["generell_0_4", "Generell 0.4", 3072],
+    ["utfyllende_0_4", "Utfyllende 0.4", 4096],
   ]) {
     el("referat-scenario").value = id;
-    run(`appFetch = async () => ({ok:true,json:async()=>({prompt:{id:'${id}',title:'${title}',version:'0.3'},
+    run(`appFetch = async () => ({ok:true,json:async()=>({prompt:{id:'${id}',title:'${title}',version:'0.4'},
       system_prompt:'Released system',user_prompt:'Source: {transkripsjon}',temperature:0.2,top_p:0.9,
       max_tokens:${budget},context_tokens:32768})});`);
     await run("meetingWorkspace.syncPrompt()");

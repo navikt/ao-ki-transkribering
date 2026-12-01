@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from frontend.routes import referat as routes
-from worker.prompts.versions import BASIS_0_1
+from worker.prompts.versions import BASIS_0_4
 from shared.services.llm_proxy_client import LlmForesporsel
 
 
@@ -22,14 +22,14 @@ def client(monkeypatch):
 
 
 def test_prompt_editor_reads_immutable_definition(client):
-    response = client.get("/llm/prompt-definitions/basis_0_1")
+    response = client.get("/llm/prompt-definitions/basis_0_4")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     data = response.json()
-    assert data["system_prompt"] == BASIS_0_1.system_prompt
-    assert data["user_prompt"] == BASIS_0_1.user_prompt
+    assert data["system_prompt"] == BASIS_0_4.system_prompt
+    assert data["user_prompt"] == BASIS_0_4.user_prompt
     assert data["context_tokens"] == 32768
-    assert client.get("/llm/prompt-definitions/veiledermote").status_code == 404
+    assert client.get("/llm/prompt-definitions/egendefinert").status_code == 404
     assert client.get("/llm/prompt-definitions/unknown").status_code == 404
 
 
@@ -37,27 +37,29 @@ def test_overrides_use_exact_custom_prompt_and_report_effective_settings(client)
     overrides = {"system_prompt": "Custom system", "user_prompt": "Source: {transkripsjon} {literal}",
                  "temperature": 0.4, "top_p": 0.8, "max_tokens": 4096}
     response = client.post("/referat", json={"transkripsjon": "Private source", "modell": "borealis-12b",
-                                           "scenario": "basis_0_1", "overrides": overrides})
+                                           "scenario": "basis_0_4", "overrides": overrides})
     assert response.status_code == 200
     call = routes.kall_llm.await_args
     assert call.args == ("Custom system", "Source: Private source {literal}", "borealis-12b")
     assert call.kwargs == {"raw": True, "max_tokens": 4096,
-                           "generation": {"temperature": 0.4, "top_p": 0.8, "num_ctx": 32768}}
+                           "generation": {"temperature": 0.4, "top_p": 0.8, "num_ctx": 32768,
+                                                    "repeat_penalty": 1.05}}
     metadata = response.json()["prompt"]
     assert metadata["custom"] is True
-    assert metadata["id"] == "basis_0_1"
+    assert metadata["id"] == "basis_0_4"
     assert len(metadata["definition_sha256"]) == 64
-    assert metadata["parameters"] == {"temperature": 0.4, "top_p": 0.8, "max_tokens": 4096, "context_tokens": 32768}
+    assert metadata["parameters"] == {"temperature": 0.4, "top_p": 0.8, "max_tokens": 4096, "context_tokens": 32768,
+                                      "repeat_penalty": 1.05}
     assert "Private source" not in response.text
     assert "Custom system" not in response.text
-    assert client.get("/llm/prompt-definitions/basis_0_1").json()["system_prompt"] == BASIS_0_1.system_prompt
+    assert client.get("/llm/prompt-definitions/basis_0_4").json()["system_prompt"] == BASIS_0_4.system_prompt
 
 
 def test_parameter_only_override_keeps_baseline_prompt(client):
-    response = client.post("/referat", json={"transkripsjon": "Kilde", "scenario": "basis_0_1", "overrides": {"temperature": 0.0}})
+    response = client.post("/referat", json={"transkripsjon": "Kilde", "scenario": "basis_0_4", "overrides": {"temperature": 0.0}})
     assert response.status_code == 200
     call = routes.kall_llm.await_args
-    assert call.args[:2] == (BASIS_0_1.system_prompt, BASIS_0_1.user_prompt.format(transkripsjon="Kilde"))
+    assert call.args[:2] == (BASIS_0_4.system_prompt, BASIS_0_4.user_prompt.format(transkripsjon="Kilde"))
     assert call.kwargs["generation"]["temperature"] == 0
     assert call.kwargs["max_tokens"] == 2048
 
@@ -79,7 +81,7 @@ def test_invalid_overrides_never_reach_model(client, overrides):
     routes.kall_llm.assert_not_awaited()
 
 
-@pytest.mark.parametrize("endpoint,scenario", [("/referat", "veiledermote"), ("/sammendrag", "basis_0_1")])
+@pytest.mark.parametrize("endpoint,scenario", [("/referat", "egendefinert"), ("/sammendrag", "basis_0_4")])
 def test_legacy_actions_cannot_silently_ignore_overrides(client, endpoint, scenario):
     response = client.post(endpoint, json={"transkripsjon": "Kilde", "scenario": scenario,
                                            "overrides": {"max_tokens": 512}})
@@ -89,7 +91,7 @@ def test_legacy_actions_cannot_silently_ignore_overrides(client, endpoint, scena
 
 @pytest.mark.parametrize("endpoint", ["/referat/stream", "/referat/rullerende/stream"])
 def test_streamed_overrides_keep_custom_metadata(client, endpoint):
-    response = client.post(endpoint, json={"transkripsjon": "Kilde", "scenario": "basis_0_1",
+    response = client.post(endpoint, json={"transkripsjon": "Kilde", "scenario": "basis_0_4",
                                            "overrides": {"max_tokens": 4096}})
     assert response.status_code == 200
     events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]

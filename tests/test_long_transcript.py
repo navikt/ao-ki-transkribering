@@ -85,7 +85,7 @@ def test_long_meeting_is_processed_without_manual_splitting(monkeypatch, endpoin
     app = FastAPI()
     app.include_router(routes.router)
     response = TestClient(app).post(endpoint, json={
-        "transkripsjon": source, "scenario": "utfyllende_sammendrag",
+        "transkripsjon": source, "scenario": "egendefinert", "instruksjoner": "Kort.",
     })
     assert response.status_code == 200
     assert "Del opp teksten" not in response.text
