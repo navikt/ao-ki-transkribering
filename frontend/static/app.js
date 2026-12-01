@@ -310,9 +310,9 @@ function settTalerRolle(n, rolle, radId) {
     c.classList.toggle("aktiv", c.dataset.rolle === rolle));
 }
 
-function _byggRolleChips(n, radId) {
+function _byggRolleChips(n, radId, valgt = _chipAktivRolle(n, radId)) {
   return ["Veileder", "Bruker", "Tolk"].map(rolle =>
-    `<button class="rolle-chip${rolle === _chipAktivRolle(n, radId) ? ' aktiv' : ''}"
+    `<button class="rolle-chip${rolle === valgt ? ' aktiv' : ''}"
        data-rolle="${rolle}"
        onclick="settTalerRolle(${n}, '${rolle}', '${radId}')">${rolle}</button>`
   ).join("");
@@ -331,11 +331,18 @@ function byggTalerNavnefelter(segmenter) {
 function _byggTalerRad(unike, radElId, radId) {
   const rad = document.getElementById(radElId);
   if (!rad) return;
+  const aktiv = rad.contains(document.activeElement) ? document.activeElement : null;
+  const aktivId = aktiv?.id;
+  const markør = aktiv ? [aktiv.selectionStart, aktiv.selectionEnd] : null;
+  const lagredeNavn = {};
+  rad.querySelectorAll("input").forEach(i => { lagredeNavn[i.id] = i.value; });
   rad.innerHTML = "";
   unike.forEach(id => {
     const match = id.match(/SPEAKER_(\d+)/);
     if (!match) return;
     const n = parseInt(match[1]);
+    const navn = lagredeNavn[`${radId}-taler-${n}-navn`]
+      ?? (TALER_STANDARDNAVN[n] || `Taler ${n+1}`);
     const farge = TALER_FARGER[n] || "#999";
     const felt = document.createElement("div");
     felt.className = "taler-navn-felt";
@@ -343,13 +350,18 @@ function _byggTalerRad(unike, radElId, radId) {
       <span class="taler-navn-farge" style="background:${farge}"></span>
       <label>Taler ${n+1}:</label>
       <input type="text" id="${radId}-taler-${n}-navn"
-             value="${TALER_STANDARDNAVN[n] || `Taler ${n+1}`}"
+             value="${navn.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"
              placeholder="Veileder, Bruker …"
              oninput="oppdaterTalerNavn()" />
-      <div class="rolle-chips">${_byggRolleChips(n, radId)}</div>
+      <div class="rolle-chips">${_byggRolleChips(n, radId, navn)}</div>
     `;
     rad.appendChild(felt);
   });
+  const igjen = aktivId && document.getElementById(aktivId);
+  if (igjen) {
+    igjen.focus();
+    igjen.setSelectionRange(markør[0], markør[1]);
+  }
 }
 
 function visResultat(data) {
