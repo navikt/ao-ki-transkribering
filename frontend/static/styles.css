@@ -710,7 +710,37 @@ button[aria-busy="true"]::after {
   padding-top: 1rem;
   border-top: 1px solid var(--color-gray-200);
 }
-.referat-editor textarea, #referat-instruksjoner {
+.referat-editor-verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: .5rem;
+}
+.referat-editor-verktoy button[aria-pressed="true"] {
+  background: var(--color-blue-600);
+  color: var(--color-white);
+}
+.referat-editor-verktoy button:disabled { opacity: .5; cursor: default; }
+.referat-editor-flate .tiptap {
+  min-height: 16rem;
+  padding: .75rem;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-gray-900);
+  font-size: var(--font-sm);
+  line-height: 1.7;
+}
+.referat-editor-flate .tiptap:focus-visible {
+  outline: 2px solid var(--color-blue-600);
+  outline-offset: 2px;
+}
+.referat-editor-flate .tiptap > :first-child { margin-top: 0; }
+.referat-editor-flate .tiptap h2 { font-size: 1.1rem; margin: 1rem 0 .35rem; }
+.referat-editor-flate .tiptap h3 { font-size: 1rem; margin: .85rem 0 .3rem; }
+.referat-editor-flate .tiptap p { margin: 0 0 .6rem; }
+.referat-editor-flate .tiptap ul, .referat-editor-flate .tiptap ol { margin: 0 0 .6rem; padding-left: 1.5rem; }
+#referat-instruksjoner {
   display: block;
   width: 100%;
   min-height: 16rem;
@@ -735,10 +765,6 @@ button[aria-busy="true"]::after {
 #referat-egne-instruksjoner { width: 100%; }
 #referat-egne-instruksjoner label { font-size: var(--font-sm); font-weight: 600; }
 .referat-oppsett .fotnote { margin: 0; }
-.referat-editor textarea:focus-visible {
-  outline: 2px solid var(--color-blue-600);
-  outline-offset: 2px;
-}
 .referat-editor-handlinger {
   display: flex;
   align-items: center;

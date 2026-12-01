@@ -33,3 +33,6 @@ terraform/**/*.tfstate
 terraform/**/*.tfstate.backup
 
 meetingtest
+!tools/referat-editor/package.json
+!tools/referat-editor/package-lock.json
+tools/referat-editor/node_modules/

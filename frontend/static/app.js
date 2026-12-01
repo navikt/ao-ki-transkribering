@@ -1330,6 +1330,22 @@ function _visReferatPanel(tittel) {
   setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
 }
 
+let _referatEditor = null;
+
+function _initReferatEditor() {
+  const flate = document.getElementById("referat-editor-flate");
+  if (_referatEditor || !flate || !globalThis.ReferatEditor) return;
+  _referatEditor = globalThis.ReferatEditor.create({
+    element: flate,
+    toolbar: document.getElementById("referat-editor-verktoy"),
+    labelledby: "referat-editor-tittel",
+    onChange: () => {
+      document.getElementById("referat-redigert").value = _referatEditor.getText();
+      oppdaterReferatEditor();
+    },
+  });
+}
+
 function oppdaterReferatEditor() {
   const tekst = document.getElementById("referat-redigert").value;
   document.getElementById("referat-redigert-kopier").disabled = !tekst.trim();
@@ -1340,7 +1356,7 @@ async function kopierRedigertReferat(knapp) {
   const tekst = document.getElementById("referat-redigert").value;
   if (!tekst.trim()) return;
   const status = document.getElementById("referat-editor-status");
-  const copied = await kopierTilUtklippstavle(tekst, knapp);
+  const copied = await kopierTilUtklippstavle(tekst, knapp, _referatEditor?.getHTML());
   status.textContent = copied ? "Kopiert" : "Kunne ikke kopiere. Marker teksten og kopier manuelt.";
 }
 
@@ -1617,7 +1633,7 @@ document.addEventListener("click", event => {
   knappFeedbackTimers.set(knapp, setTimeout(() => { delete knapp.dataset.interacted; }, 700));
 });
 
-async function kopierTilUtklippstavle(tekst, knapp) {
+async function kopierTilUtklippstavle(tekst, knapp, html) {
   const sequence = ++kopieringSekvens;
   const status = document.getElementById("handling-status");
   clearTimeout(handlingStatusTimer);
@@ -1635,7 +1651,14 @@ async function kopierTilUtklippstavle(tekst, knapp) {
     if (!tekst?.trim()) {
       message = "Ingen tekst å kopiere.";
     } else {
-      await navigator.clipboard.writeText(tekst);
+      if (html && globalThis.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/plain": new Blob([tekst], { type: "text/plain" }),
+          "text/html": new Blob([html], { type: "text/html" }),
+        })]);
+      } else {
+        await navigator.clipboard.writeText(tekst);
+      }
       copied = true;
       message = "Kopiert til utklippstavlen";
     }
@@ -1808,6 +1831,7 @@ function kortNavn(sti) {
 
 lastReferatScenarier();
 lastSystemstatus();
+_initReferatEditor();
 setInterval(lastSystemstatus, 30000);
 if (typeof MeetingWorkspace !== "undefined") globalThis.meetingWorkspace = new MeetingWorkspace();
 

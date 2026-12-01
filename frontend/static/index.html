@@ -369,11 +369,19 @@
   </div><!-- /referat-panel -->
   <details class="referat-editor">
     <summary>Rediger referat</summary>
-    <h2 class="seksjon-tittel" id="referat-editor-tittel">
-      <label for="referat-redigert">Bearbeidet referat</label>
-    </h2>
-    <textarea id="referat-redigert" rows="10" spellcheck="true"
-              oninput="oppdaterReferatEditor()"></textarea>
+    <h2 class="seksjon-tittel" id="referat-editor-tittel">Bearbeidet referat</h2>
+    <div class="referat-editor-verktoy" id="referat-editor-verktoy" role="toolbar" aria-label="Formatering">
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="bold" aria-label="Fet" title="Fet"><b>B</b></button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="italic" aria-label="Kursiv" title="Kursiv"><i>I</i></button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="h2" aria-label="Overskrift">Overskrift</button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="h3" aria-label="Underoverskrift">Underoverskrift</button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="bulletList" aria-label="Punktliste">Punktliste</button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="orderedList" aria-label="Nummerert liste">Nummerert liste</button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="undo" aria-label="Angre">Angre</button>
+      <button type="button" class="knapp knapp-sekundær knapp-xs" data-cmd="redo" aria-label="Gjør om">Gjør om</button>
+    </div>
+    <div id="referat-editor-flate" class="referat-editor-flate"></div>
+    <textarea id="referat-redigert" hidden tabindex="-1" aria-hidden="true"></textarea>
     <div class="referat-editor-handlinger">
       <button class="knapp knapp-sekundær knapp-xs" id="referat-redigert-kopier"
               onclick="kopierRedigertReferat(this)" disabled>Kopier bearbeidet referat</button>
@@ -474,6 +482,7 @@
 
 <script src="/static/session-access.js?v=$asset_version"></script>
 <script src="/static/vendor/jsdiff/dist/diff.min.js?v=$asset_version"></script>
+<script src="/static/vendor/tiptap/referat-editor.js?v=$asset_version"></script>
 <script src="/static/summary-comparison.js?v=$asset_version"></script>
 <script src="/static/recording.js?v=$asset_version"></script>
 <script src="/static/recording-lifecycle.js?v=$asset_version"></script>
