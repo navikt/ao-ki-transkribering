@@ -30,6 +30,7 @@ def test_referat_scenarier_lister_faste_promptvalg():
 
     assert [scenario["id"] for scenario in scenarier] == [
         "basis_0_4",
+        "utfyllende_0_4",
         "utfyllende_0_3",
         "basis_0_3",
         "basis_0_2",

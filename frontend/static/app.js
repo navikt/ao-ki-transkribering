@@ -1527,6 +1527,7 @@ function _referatScenarioTittel(scenarioId) {
   const titler = {
     basis_0_4: "Basis 0.4",
     basis_0_3: "Basis 0.3",
+    utfyllende_0_4: "Utfyllende 0.4",
     utfyllende_0_3: "Utfyllende 0.3",
     basis_0_2: "Basis 0.2",
     utfyllende_0_2: "Utfyllende 0.2",

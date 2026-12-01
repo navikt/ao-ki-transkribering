@@ -151,7 +151,7 @@ test("three primary prompt choices precede the retained legacy group in fallback
   const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
   const select = html.match(/<select id="referat-scenario"[\s\S]*?<\/select>/)[0];
   const primary = [...select.split("<optgroup")[0].matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(primary, ["basis_0_4", "utfyllende_0_3"]);
+  assert.deepEqual(primary, ["basis_0_4", "utfyllende_0_4"]);
   assert.match(select, /<option value="basis_0_4" selected>/);
   for (const version of ["1", "2"]) {
     for (const title of ["Basis", "Utfyllende"]) {
@@ -171,7 +171,8 @@ test("scenario discovery keeps three primary choices and groups older alternativ
     document.createElement = tag => ({tagName:tag, children:[], appendChild(child) {this.children.push(child);}});
     fetch = async () => ({ok:true, json:async()=>({scenarier:[
       {id:'basis_0_4', current:true, standard:true, prompt:{version:'0.4'}},
-      {id:'utfyllende_0_3', current:true, prompt:{version:'0.3'}},
+      {id:'utfyllende_0_4', current:true, prompt:{version:'0.4'}},
+      {id:'utfyllende_0_3', current:false, prompt:{version:'0.3'}},
       {id:'basis_0_2', current:false, prompt:{version:'0.2'}},
       {id:'utfyllende_0_2', current:false, prompt:{version:'0.2'}},
       {id:'basis_0_1', current:false, prompt:{version:'0.1'}},
@@ -181,7 +182,7 @@ test("scenario discovery keeps three primary choices and groups older alternativ
   `);
   const children = element("referat-scenario").children;
   assert.deepEqual(Array.from(children.filter(child => child.tagName === "option"), child => child.value),
-    ["basis_0_4", "utfyllende_0_3"]);
+    ["basis_0_4", "utfyllende_0_4"]);
   const legacy = children.find(child => child.tagName === "optgroup");
   assert.equal(legacy.label, "Tidligere maler");
   assert.ok(legacy.children.some(child => child.value === "veiledermote"));
