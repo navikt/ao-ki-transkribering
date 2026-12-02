@@ -365,7 +365,7 @@ async def test_independent_coverage_finds_a_topic_missing_from_extracted_outline
     assert "KI-kompetanse" in events[-1]["tekst"]
 
 
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream", "/sammendrag/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream", "/api/sammendrag/stream"])
 def test_oversized_summary_routes_extract_and_verify_every_original_character(monkeypatch, endpoint):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient

@@ -31,7 +31,7 @@ def test_system_status_reports_ok_models(monkeypatch):
         ),
     )
 
-    res = _client().get("/system/status")
+    res = _client().get("/api/system/status")
 
     assert res.status_code == 200
     data = res.json()
@@ -59,7 +59,7 @@ def test_system_status_reports_missing_models(monkeypatch):
         ),
     )
 
-    data = _client().get("/system/status").json()
+    data = _client().get("/api/system/status").json()
 
     assert data["llm"]["status"] == "missing_model"
     assert data["transcription"]["status"] == "missing_model"

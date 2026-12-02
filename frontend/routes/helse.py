@@ -85,7 +85,7 @@ def worker_is_ready():
     return {"status": "ok"}
 
 
-@router.get("/system/info")
+@router.get("/api/system/info")
 def system_info():
     """Teknisk konfigurasjon for visning i UI."""
     sanntid_modell = TRANSKRIPSJON_MODELL if TRANSKRIPSJON_BACKEND == "remote" else (
@@ -117,7 +117,7 @@ def system_info():
     }
 
 
-@router.get("/system/status")
+@router.get("/api/system/status")
 async def system_status():
     """Samlet status for API, transkripsjon, LLM og diarisering."""
     status = {

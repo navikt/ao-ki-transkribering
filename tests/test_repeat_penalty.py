@@ -14,7 +14,7 @@ from worker.prompts.versions import CURRENT_PROMPTS
 
 
 @pytest.mark.parametrize("profile", CURRENT_PROMPTS, ids=lambda p: p.id)
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream"])
 def test_generation_uses_exact_prompt_settings_and_explicit_model(monkeypatch, profile, endpoint):
     call = AsyncMock(return_value="Avtaler\nIngen")
     monkeypatch.setattr(routes, "kall_llm", call)
@@ -27,7 +27,7 @@ def test_generation_uses_exact_prompt_settings_and_explicit_model(monkeypatch, p
     assert call.await_args.args == (profile.system_prompt, profile.user_prompt.format(transkripsjon="Kilde"), "borealis-4b")
     assert call.await_args.kwargs == {"raw": True, "max_tokens": profile.max_tokens, "generation": {
         "temperature": profile.temperature, "top_p": profile.top_p, "num_ctx": profile.num_ctx, "repeat_penalty": profile.repeat_penalty}}
-    definition = client.get("/llm/prompt-definitions/" + profile.id).json()
+    definition = client.get("/api/llm/prompt-definitions/" + profile.id).json()
     assert definition["repeat_penalty"] == profile.repeat_penalty
     assert definition["prompt"] == profile.metadata()
 

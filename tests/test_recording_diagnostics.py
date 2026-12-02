@@ -107,9 +107,9 @@ def test_browser_report_is_strict_and_content_free(events):
     client = TestClient(app)
     report = dict(recording_id="00000000-0000-4000-8000-000000000000", code=1006,
                   elapsed_s=120, buffered_bytes=0, online=True, visibility="visible", audio_state="running")
-    assert client.post("/diagnostics/recording-close", json=report).status_code == 204
+    assert client.post("/api/diagnostics/recording-close", json=report).status_code == 204
     assert events()[-1]["event"] == "recording.browser_closed"
-    assert client.post("/diagnostics/recording-close", json={**report, "transcript": "PRIVATE"}).status_code == 422
+    assert client.post("/api/diagnostics/recording-close", json={**report, "transcript": "PRIVATE"}).status_code == 422
     assert "PRIVATE" not in json.dumps(events())
 
 
@@ -121,11 +121,11 @@ def test_capture_report_rejects_content_and_unbounded_metadata(events):
                   kind="capture_recovered", elapsed_s=180, duration_s=60,
                   visibility="visible", audio_state="running", wake_lock="held",
                   track_state="live", reason="audio_suspended")
-    assert client.post("/diagnostics/recording-capture", json=report).status_code == 204
+    assert client.post("/api/diagnostics/recording-capture", json=report).status_code == 204
     assert events()[-1]["event"] == "recording.browser_capture"
     for invalid in [{"transcript": "PRIVATE"}, {"device_label": "PRIVATE"},
                     {"kind": "PRIVATE"}, {"duration_s": -1}, {"elapsed_s": 604801}]:
-        assert client.post("/diagnostics/recording-capture", json={**report, **invalid}).status_code == 422
+        assert client.post("/api/diagnostics/recording-capture", json={**report, **invalid}).status_code == 422
     assert "PRIVATE" not in json.dumps(events())
 
 
@@ -172,8 +172,8 @@ def test_browser_timing_fields_are_bounded(events):
                   elapsed_s=150, buffered_bytes=0, online=True, visibility="visible",
                   audio_state="running", was_clean=False, last_message_age_s=3,
                   last_heartbeat_age_s=8, heartbeat_count=9)
-    assert client.post("/diagnostics/recording-close", json=report).status_code == 204
-    assert client.post("/diagnostics/recording-close", json={**report, "last_message_age_s": -1}).status_code == 422
+    assert client.post("/api/diagnostics/recording-close", json=report).status_code == 204
+    assert client.post("/api/diagnostics/recording-close", json={**report, "last_message_age_s": -1}).status_code == 422
 
 
 def test_usage_logs_only_allowlisted_actions(events):
@@ -181,9 +181,9 @@ def test_usage_logs_only_allowlisted_actions(events):
     app.include_router(sanntid.router)
     payload = {"meeting_id": "28e3ad24-f6c8-48b6-987d-8898b8701386", "action": "copy_summary"}
     with TestClient(app) as client:
-        assert client.post("/diagnostics/usage", json=payload).status_code == 204
-        assert client.post("/diagnostics/usage", json={**payload, "action": "private text"}).status_code == 422
-        assert client.post("/diagnostics/usage", json={**payload, "content": "private text"}).status_code == 422
+        assert client.post("/api/diagnostics/usage", json=payload).status_code == 204
+        assert client.post("/api/diagnostics/usage", json={**payload, "action": "private text"}).status_code == 422
+        assert client.post("/api/diagnostics/usage", json={**payload, "content": "private text"}).status_code == 422
     logged = [entry for entry in events() if entry["event"] == "usage.button_pressed"]
     assert len(logged) == 1
     assert {key: logged[0][key] for key in payload} == payload

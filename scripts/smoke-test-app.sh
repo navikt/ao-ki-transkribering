@@ -53,21 +53,21 @@ request "/isReady" "/isReady"
 assert_json "/isReady" "data.get('status') in {'ok', 'ekstern arbeider'}"
 
 step "System configuration"
-request "/system/info" "/system/info"
-assert_json "/system/info" "data.get('asr', {}).get('backend') in {'local', 'remote'} and data.get('llm', {}).get('modell')"
+request "/api/system/info" "/api/system/info"
+assert_json "/api/system/info" "data.get('asr', {}).get('backend') in {'local', 'remote'} and data.get('llm', {}).get('modell')"
 
 step "System status"
-request "/system/status" "/system/status"
-assert_json "/system/status" "data.get('api', {}).get('status') == 'ok' and data.get('transcription', {}).get('status') and data.get('llm', {}).get('status')"
+request "/api/system/status" "/api/system/status"
+assert_json "/api/system/status" "data.get('api', {}).get('status') == 'ok' and data.get('transcription', {}).get('status') and data.get('llm', {}).get('status')"
 
 step "Referat scenarios"
-request "/llm/referat-scenarier" "/llm/referat-scenarier"
-assert_json "/llm/referat-scenarier" "len(data.get('scenarier', [])) >= 3 and any(s.get('id') == 'generell_0_4' for s in data.get('scenarier', []))"
+request "/api/llm/referat-scenarier" "/api/llm/referat-scenarier"
+assert_json "/api/llm/referat-scenarier" "len(data.get('scenarier', [])) >= 3 and any(s.get('id') == 'generell_0_4' for s in data.get('scenarier', []))"
 
 if [[ "$RUN_LLM_STATUS" == "true" ]]; then
   step "LLM status"
-  request "/llm/status" "/llm/status"
-  assert_json "/llm/status" "data.get('tilgjengelig') is True and data.get('standard_modell')"
+  request "/api/llm/status" "/api/llm/status"
+  assert_json "/api/llm/status" "data.get('tilgjengelig') is True and data.get('standard_modell')"
 fi
 
 echo ""

@@ -21,7 +21,7 @@ def test_basis_release_has_the_requested_settings():
     assert (BASIS_0_4.temperature, BASIS_0_4.top_p, BASIS_0_4.num_ctx, BASIS_0_4.max_tokens) == (0.1, 0.9, 32768, 2048)
 
 
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream"])
 @pytest.mark.parametrize("scenario", ["basis_0_4"])
 def test_basis_uses_exact_prompt_and_one_generation_without_legacy_review(monkeypatch, endpoint, scenario):
     text = "Bruker: Jeg vil tenke på tiltaket. Veileder: Vi avtaler ingenting nå."
@@ -58,11 +58,11 @@ def test_background_job_retains_prompt_version(monkeypatch, tmp_path):
     app.include_router(routes.router)
     key = str(uuid4())
     with TestClient(app) as client:
-        start = client.post(f"/llm/handlinger/referat/jobber/{key}", json={"transkripsjon": "Ingen avtaler.", "scenario": "basis_0_4"})
+        start = client.post(f"/api/llm/handlinger/referat/jobber/{key}", json={"transkripsjon": "Ingen avtaler.", "scenario": "basis_0_4"})
         assert start.status_code == 202
         assert start.json()["prompt"] == BASIS_0_4.metadata()
         for _ in range(100):
-            result = client.get(f"/llm/jobber/{key}").json()
+            result = client.get(f"/api/llm/jobber/{key}").json()
             if result["status"] == "ferdig":
                 break
         assert result["status"] == "ferdig"
@@ -75,11 +75,11 @@ def test_basis_preserves_explicit_model_choice_but_rejects_prompt_changes(monkey
     app = FastAPI()
     app.include_router(routes.router)
     client = TestClient(app)
-    result = client.post("/referat", json={"transkripsjon": "Test", "modell": "borealis-12b", "scenario": "basis_0_4"})
+    result = client.post("/api/referat", json={"transkripsjon": "Test", "modell": "borealis-12b", "scenario": "basis_0_4"})
     assert result.status_code == 200
     assert result.json()["modell"] == "borealis-12b"
     assert call.await_args.args[2] == "borealis-12b"
-    rejected = client.post("/referat", json={"transkripsjon": "Test", "instruksjoner": "Bytt format", "scenario": "basis_0_4"})
+    rejected = client.post("/api/referat", json={"transkripsjon": "Test", "instruksjoner": "Bytt format", "scenario": "basis_0_4"})
     assert rejected.status_code == 400
     assert call.await_count == 1
 

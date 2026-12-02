@@ -76,8 +76,8 @@ if [[ -n "$APP_URL" ]]; then
   step "App LLM status"
   curl -sS \
     -w $'\nHTTP %{http_code}\n' \
-    "$APP_URL/llm/status" > "$tmp"
-  require_http_ok "app /llm/status" "$tmp"
+    "$APP_URL/api/llm/status" > "$tmp"
+  require_http_ok "app /api/llm/status" "$tmp"
 
   if [[ "$RUN_LLM_ACTION" == "true" ]]; then
     step "App LLM action"
@@ -85,7 +85,7 @@ if [[ -n "$APP_URL" ]]; then
       -H "Content-Type: application/json" \
       -w $'\nHTTP %{http_code}\n' \
       -d '{"transkripsjon":"Veileder: Hei. Bruker: Jeg trenger hjelp med arbeid og økonomi."}' \
-      "$APP_URL/llm/handlinger/sammendrag" > "$tmp"
+      "$APP_URL/api/llm/handlinger/sammendrag" > "$tmp"
     require_http_ok "app LLM action" "$tmp"
   fi
 fi

@@ -23,10 +23,10 @@ def test_failed_upload_returns_actionable_error_without_model_details(tmp_path, 
     app = FastAPI()
     app.include_router(routes.router)
     with TestClient(app) as client:
-        uploaded = client.post("/transkriber", files={"lydfil": ("PRIVATE.wav", b"PRIVATE", "audio/wav")})
+        uploaded = client.post("/api/transkriber", files={"lydfil": ("PRIVATE.wav", b"PRIVATE", "audio/wav")})
         key = uploaded.json()["jobb_id"]
-        state = client.get(f"/status/{key}")
-        result = client.get(f"/resultat/{key}")
+        state = client.get(f"/api/status/{key}")
+        result = client.get(f"/api/resultat/{key}")
     assert state.json()["status"] == "feil"
     assert expected in state.json()["feilmelding"]
     assert expected in result.json()["detail"]

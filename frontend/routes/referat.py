@@ -38,7 +38,7 @@ from worker.prompts.versions import load_texts
 
 _PROMPTS = load_texts("meeting_fragments_0_1")
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 summary_jobs = SummaryJobs(JobStore(job_store.work_dir / "summaries"))
 
 

@@ -351,8 +351,8 @@ def test_actual_app_route_templates_do_not_include_job_ids(monkeypatch):
     # No lifespan: this route-label check must not start local models or cleanup jobs.
     client = TestClient(create_app())
     try:
-        assert client.get(f"/status/{key}").status_code == 404
+        assert client.get(f"/api/status/{key}").status_code == 404
     finally:
         client.close()
     assert key not in generate_latest(metrics.registry).decode()
-    assert sample(metrics, "http_requests_total", method="GET", route="/status/{jobb_id}", status="404") >= 1
+    assert sample(metrics, "http_requests_total", method="GET", route="/api/status/{jobb_id}", status="404") >= 1

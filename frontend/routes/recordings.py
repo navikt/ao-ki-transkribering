@@ -16,7 +16,7 @@ from shared.metrics import observe
 from shared.services.transkripsjon_client import transkriber_remote_pcm
 from worker.transkribering.sanntid import LydChunk, SegmentSamler, transkriber_pcm
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 RATE = 16000
 TTL = 600
 MAX_SESSIONS = 64

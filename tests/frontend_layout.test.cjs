@@ -377,7 +377,7 @@ test("unexpected socket close reports only connection metadata with the server r
   run(`sanntidWs.onmessage({data: JSON.stringify({type: "session", recording_id: "00000000-0000-4000-8000-000000000000"})});
        sanntidWs.onclose({code: 1006, reason: "PRIVATE"});`);
   const report = JSON.parse(run("JSON.stringify(reports[0])"));
-  assert.equal(report.url, "/diagnostics/recording-close");
+  assert.equal(report.url, "/api/diagnostics/recording-close");
   assert.equal(report.body.recording_id, "00000000-0000-4000-8000-000000000000");
   assert.equal(report.body.code, 1006);
   assert.equal(report.body.buffered_bytes, 128);
@@ -640,7 +640,7 @@ test("live summary uses the rolling summary job, not a referat scenario", async 
   element("referat-scenario").value = "basis_0_4";
   run('fetch = async (url, options) => { document.getElementById("request").value = url; document.getElementById("body").value = options.body; return {ok: true, json: async () => ({status: "ferdig", tekst: "Resultat"})}; }');
   await run('_triggerLiveReferat("Meeting transcript")');
-  assert.match(element("request").value, /^\/llm\/handlinger\/rullerende_referat\/jobber\//);
+  assert.match(element("request").value, /^\/api\/llm\/handlinger\/rullerende_referat\/jobber\//);
   assert.deepEqual(JSON.parse(element("body").value), {transkripsjon: "Meeting transcript", scenario: "basis_0_4"});
 });
 
@@ -654,7 +654,7 @@ test("summary generation shows section-processing progress instead of a stale co
     ];
     fetch = async () => ({ok: true, json: async () => events.shift()});
   `);
-  await run('_streamReferat("/referat/stream", "Langt møte", "Referat")');
+  await run('_streamReferat("/api/referat/stream", "Langt møte", "Referat")');
   assert.equal(element('referat-laster-tekst').textContent, 'Behandler del 2 av 4 …');
   assert.equal(element('referat-progress-wrap').style.display, 'none');
   assert.equal(run('_referatProgressTimer'), null);
@@ -698,7 +698,7 @@ test("summary recovers a lost submission response and a disconnected status requ
 test("summary completeness warnings are visible, safely rendered and cleared by a complete result", async () => {
   const {run, element} = workspace();
   run('_genererLlmJobb = async () => ({tekst: "PVK er uavklart.", modell: "borealis-12b", advarsler: ["Referatet kan være ufullstendig. <img>"]})');
-  await run('_streamReferat("/referat/stream", "Kilde", "Referat")');
+  await run('_streamReferat("/api/referat/stream", "Kilde", "Referat")');
   assert.equal(element('referat-tekst').style.display, 'block');
   assert.equal(element('referat-advarsler').hidden, false);
   assert.equal(element('referat-advarsler').textContent, 'Referatet kan være ufullstendig. <img>');

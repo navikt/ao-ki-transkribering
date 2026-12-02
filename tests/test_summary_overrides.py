@@ -22,21 +22,21 @@ def client(monkeypatch):
 
 
 def test_prompt_editor_reads_immutable_definition(client):
-    response = client.get("/llm/prompt-definitions/basis_0_4")
+    response = client.get("/api/llm/prompt-definitions/basis_0_4")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     data = response.json()
     assert data["system_prompt"] == BASIS_0_4.system_prompt
     assert data["user_prompt"] == BASIS_0_4.user_prompt
     assert data["context_tokens"] == 32768
-    assert client.get("/llm/prompt-definitions/egendefinert").status_code == 404
-    assert client.get("/llm/prompt-definitions/unknown").status_code == 404
+    assert client.get("/api/llm/prompt-definitions/egendefinert").status_code == 404
+    assert client.get("/api/llm/prompt-definitions/unknown").status_code == 404
 
 
 def test_overrides_use_exact_custom_prompt_and_report_effective_settings(client):
     overrides = {"system_prompt": "Custom system", "user_prompt": "Source: {transkripsjon} {literal}",
                  "temperature": 0.4, "top_p": 0.8, "max_tokens": 4096}
-    response = client.post("/referat", json={"transkripsjon": "Private source", "modell": "borealis-12b",
+    response = client.post("/api/referat", json={"transkripsjon": "Private source", "modell": "borealis-12b",
                                            "scenario": "basis_0_4", "overrides": overrides})
     assert response.status_code == 200
     call = routes.kall_llm.await_args
@@ -52,11 +52,11 @@ def test_overrides_use_exact_custom_prompt_and_report_effective_settings(client)
                                       "repeat_penalty": 1.05}
     assert "Private source" not in response.text
     assert "Custom system" not in response.text
-    assert client.get("/llm/prompt-definitions/basis_0_4").json()["system_prompt"] == BASIS_0_4.system_prompt
+    assert client.get("/api/llm/prompt-definitions/basis_0_4").json()["system_prompt"] == BASIS_0_4.system_prompt
 
 
 def test_parameter_only_override_keeps_baseline_prompt(client):
-    response = client.post("/referat", json={"transkripsjon": "Kilde", "scenario": "basis_0_4", "overrides": {"temperature": 0.0}})
+    response = client.post("/api/referat", json={"transkripsjon": "Kilde", "scenario": "basis_0_4", "overrides": {"temperature": 0.0}})
     assert response.status_code == 200
     call = routes.kall_llm.await_args
     assert call.args[:2] == (BASIS_0_4.system_prompt, BASIS_0_4.user_prompt.format(transkripsjon="Kilde"))
@@ -76,12 +76,12 @@ def test_parameter_only_override_keeps_baseline_prompt(client):
     {"repeat_penalty": True}, {"repeat_penalty": 0.9}, {"repeat_penalty": 2.1},
 ])
 def test_invalid_overrides_never_reach_model(client, overrides):
-    response = client.post("/referat", json={"transkripsjon": "Kilde", "overrides": overrides})
+    response = client.post("/api/referat", json={"transkripsjon": "Kilde", "overrides": overrides})
     assert response.status_code == 422
     routes.kall_llm.assert_not_awaited()
 
 
-@pytest.mark.parametrize("endpoint,scenario", [("/referat", "egendefinert"), ("/sammendrag", "basis_0_4")])
+@pytest.mark.parametrize("endpoint,scenario", [("/api/referat", "egendefinert"), ("/api/sammendrag", "basis_0_4")])
 def test_legacy_actions_cannot_silently_ignore_overrides(client, endpoint, scenario):
     response = client.post(endpoint, json={"transkripsjon": "Kilde", "scenario": scenario,
                                            "overrides": {"max_tokens": 512}})
@@ -89,7 +89,7 @@ def test_legacy_actions_cannot_silently_ignore_overrides(client, endpoint, scena
     routes.kall_llm.assert_not_awaited()
 
 
-@pytest.mark.parametrize("endpoint", ["/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat/stream", "/api/referat/rullerende/stream"])
 def test_streamed_overrides_keep_custom_metadata(client, endpoint):
     response = client.post(endpoint, json={"transkripsjon": "Kilde", "scenario": "basis_0_4",
                                            "overrides": {"max_tokens": 4096}})

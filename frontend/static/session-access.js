@@ -31,7 +31,7 @@ class SessionAccess {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
       try {
-        const response = await this.request("/system/status", {
+        const response = await this.request("/api/system/status", {
           credentials: "same-origin", cache: "no-store", redirect: "error", signal: controller.signal,
         });
         if (response.status === 401) {

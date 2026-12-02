@@ -16,9 +16,9 @@ test("401 gates subsequent requests; only a successful authenticated probe resum
       assert.equal(audioState, "recording");
     }
   }});
-  assert.equal((await session.fetch("/recordings/test/chunks/89")).status, 401);
+  assert.equal((await session.fetch("/api/recordings/test/chunks/89")).status, 401);
   assert.equal(session.loginUrl, "/oauth2/login");
-  assert.equal((await session.fetch("/system/status")).status, 401);
+  assert.equal((await session.fetch("/api/system/status")).status, 401);
   assert.equal(calls.length, 1);
   assert.equal(await session.recover(), false);
   assert.equal(session.required, true);
@@ -30,14 +30,14 @@ test("401 gates subsequent requests; only a successful authenticated probe resum
   assert.equal(resumed, 1);
   assert.equal(audioState, "recording");
   assert.equal(session.loginUrl, "/oauth2/login");
-  assert.equal((await session.fetch("/recordings/test/chunks/89")).status, 200);
+  assert.equal((await session.fetch("/api/recordings/test/chunks/89")).status, 200);
 });
 
 test("password expiry sends the login link to /login", async () => {
   const session = new SessionAccess({request: async () => ({
     ok: false, status: 401, headers: {get: name => name === "X-Access-Password-Required" ? "true" : null},
   })});
-  assert.equal((await session.fetch("/system/status")).status, 401);
+  assert.equal((await session.fetch("/api/system/status")).status, 401);
   assert.equal(session.required, true);
   assert.equal(session.loginUrl, "/login");
 });
@@ -51,7 +51,7 @@ test("recovery updates the login link when an existing gate becomes password-req
       ? {ok: false, status: 401, headers: {get: () => null}}
       : {ok: false, status: 401, headers: {get: name => name === "X-Access-Password-Required" ? "true" : null}};
   }, onChange: (required, loginUrl) => changes.push([required, loginUrl])});
-  await session.fetch("/system/status");
+  await session.fetch("/api/system/status");
   assert.equal(session.loginUrl, "/oauth2/login");
   assert.equal(await session.recover(), false);
   assert.equal(session.required, true);
@@ -82,6 +82,6 @@ test("unavailable probe never clears authentication gate; waiting jobs can be ca
 
 test("403 is not a login expiration and does not gate other requests", async () => {
   const session = new SessionAccess({request: async () => ({ok: false, status: 403})});
-  assert.equal((await session.fetch("/transkriber")).status, 403);
+  assert.equal((await session.fetch("/api/transkriber")).status, 403);
   assert.equal(session.required, false);
 });

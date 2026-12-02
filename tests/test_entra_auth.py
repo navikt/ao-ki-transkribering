@@ -20,7 +20,7 @@ def secured(monkeypatch):
     def endpoint():
         return {"ok": True}
 
-    @app.websocket("/ws/sanntid")
+    @app.websocket("/api/ws/sanntid")
     async def websocket(ws: WebSocket):
         await ws.accept()
         await ws.send_text("authenticated")
@@ -49,7 +49,7 @@ def test_missing_or_malformed_token_is_rejected(secured, headers):
     with TestClient(secured) as client:
         assert client.get("/private", headers=headers).status_code == 401
         with pytest.raises(WebSocketDisconnect) as error:
-            with client.websocket_connect("/ws/sanntid", headers=httpx.Headers(headers)):
+            with client.websocket_connect("/api/ws/sanntid", headers=httpx.Headers(headers)):
                 pass
         assert error.value.code == 1008
 
@@ -69,11 +69,11 @@ def test_introspection_fail_closed_http_and_websocket(secured, monkeypatch, data
         response = client.get("/private", headers=headers)
         assert response.status_code == expected
         if expected == 200:
-            with client.websocket_connect("/ws/sanntid", headers=headers) as ws:
+            with client.websocket_connect("/api/ws/sanntid", headers=headers) as ws:
                 assert ws.receive_text() == "authenticated"
         else:
             with pytest.raises(WebSocketDisconnect) as error:
-                with client.websocket_connect("/ws/sanntid", headers=headers):
+                with client.websocket_connect("/api/ws/sanntid", headers=headers):
                     pass
             assert error.value.code == (1013 if expected == 503 else 1008)
     assert len(calls) == 2
@@ -85,7 +85,7 @@ def test_only_health_probes_are_public(secured):
         for path in ("/isAlive", "/isReady"):
             assert client.get(path).status_code == 200
             assert client.post(path).status_code == 401
-        for path in ("/", "/docs", "/openapi.json", "/static/app.js", "/system/status", "/isAlive/extra"):
+        for path in ("/", "/docs", "/openapi.json", "/static/app.js", "/api/system/status", "/isAlive/extra"):
             assert client.get(path).status_code == 401
 
 

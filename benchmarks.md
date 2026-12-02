@@ -71,7 +71,7 @@ qwen3.6:35b           ctx4096+temp0.1           12.6s  19.4 tok/s
 ## Sammendrag-endepunkt med testtranskripsjoner
 
 Dato: 2026-06-12  
-Endepunkt: `POST /sammendrag/stream`  
+Endepunkt: `POST /api/sammendrag/stream`  
 Server: `http://127.0.0.1:8765`  
 Modell: `qwen3:8b`  
 Filer:

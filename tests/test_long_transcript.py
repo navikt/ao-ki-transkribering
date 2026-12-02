@@ -57,7 +57,7 @@ async def test_note_output_is_reserved_even_when_final_answer_is_short(monkeypat
 
 
 @pytest.mark.parametrize("endpoint", [
-    "/llm/handlinger/avtaler", "/llm/handlinger/kvalitetssjekk/stream",
+    "/api/llm/handlinger/avtaler", "/api/llm/handlinger/kvalitetssjekk/stream",
 ])
 def test_long_meeting_is_processed_without_manual_splitting(monkeypatch, endpoint):
     monkeypatch.setattr(long_text, "input_token_budget", lambda *_args: 3150)

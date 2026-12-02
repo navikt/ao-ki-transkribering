@@ -342,7 +342,7 @@ and falls back to a complete-text replacement for large rewrites.
 ### Recoverable browser recordings
 
 The current browser uploads 15-second float32 PCM chunks over authenticated HTTP
-(`/recordings/{id}/chunks/{sequence}`), with one second of overlap. The legacy
+(`/api/recordings/{id}/chunks/{sequence}`), with one second of overlap. The legacy
 WebSocket endpoint remains available for older clients; its diagnostics below do
 not describe the new transport. Quiet audio is retained. Sample offsets, not wall
 clock time, define the timeline and transcript timestamps.
@@ -358,7 +358,7 @@ HTTP 401 is handled separately from network errors: uploads pause, but capture
 and the temporary local archive continue within the limits below. A visible
 login warning opens `/oauth2/login` in a separate tab so reauthentication does
 not reload or discard the recording page. Returning to the page, or selecting
-the login-check button, probes the authenticated `/system/status` endpoint.
+the login-check button, probes the authenticated `/api/system/status` endpoint.
 Only a successful probe resumes the same queued chunk and any waiting summary
 job. Other application requests are gated during this login interruption rather
 than repeatedly sending unauthorized requests. HTTP 403 is not treated as an
@@ -428,7 +428,7 @@ silence is inserted. Transcript timestamps remain offsets in that captured audio
 not wall-clock meeting times; a persistent warning makes this explicit after a gap.
 Sentence fragments are not joined across known interruption offsets.
 
-`POST /diagnostics/recording-capture` emits best-effort `recording.browser_capture`
+`POST /api/diagnostics/recording-capture` emits best-effort `recording.browser_capture`
 events with recording ID, a fixed event kind/reason, elapsed/interruption durations,
 page visibility, AudioContext state, track state and wake-lock state. No device
 labels, user identifiers, audio, transcript or arbitrary exception messages are

@@ -39,7 +39,7 @@ function resetMeetingId() {
 }
 
 function reportUsage(action) {
-  appFetch("/diagnostics/usage", {
+  appFetch("/api/diagnostics/usage", {
     method: "POST", headers: {"Content-Type": "application/json"},
     body: JSON.stringify({meeting_id: currentMeetingId(), action}), keepalive: true,
   }).catch(() => {});
@@ -168,7 +168,7 @@ async function sendTilServer(blob, filnavn) {
 
   let jobbId;
   try {
-    const res = await appFetch("/transkriber", { method: "POST", body: skjema });
+    const res = await appFetch("/api/transkriber", { method: "POST", body: skjema });
     if (!res.ok) throw new Error("Opplasting feilet: " + res.status);
     const data = await res.json();
     jobbId = data.jobb_id;
@@ -215,7 +215,7 @@ async function pollStatus(jobbId, startMs) {
 
   const intervall = setInterval(async () => {
     try {
-      const res  = await appFetch("/status/" + jobbId);
+      const res  = await appFetch("/api/status/" + jobbId);
       const data = await res.json();
 
       if (data.status === "ferdig") {
@@ -248,7 +248,7 @@ async function pollStatus(jobbId, startMs) {
 }
 
 async function hentResultat(jobbId) {
-  const res = await appFetch("/resultat/" + jobbId);
+  const res = await appFetch("/api/resultat/" + jobbId);
   const data = await res.json();
   document.getElementById("fremdrift").classList.remove("synlig");
   // Nullstill progress-elementer for neste kjøring
@@ -720,7 +720,7 @@ async function lastReferatScenarier() {
   const velger = document.getElementById("referat-scenario");
   if (!velger) return;
   try {
-    const res = await appFetch("/llm/referat-scenarier");
+    const res = await appFetch("/api/llm/referat-scenarier");
     if (!res.ok) throw new Error("HTTP " + res.status);
     const data = await res.json();
     _referatScenarier = data.scenarier || [];
@@ -1012,7 +1012,7 @@ async function startSanntid(restored = []) {
       };
       // A separate HTTP request can report a failed WebSocket without audio or transcript data.
       console.warn("recording.browser_closed", report);
-      appFetch("/diagnostics/recording-close", {
+      appFetch("/api/diagnostics/recording-close", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(report), keepalive: true,
       }).catch(() => {});
@@ -1050,7 +1050,7 @@ async function startAudioWorklet() {
       visOpptakAvbrudd(gaps);
     },
     report: report => {
-      appFetch("/diagnostics/recording-capture", {
+      appFetch("/api/diagnostics/recording-capture", {
         method: "POST", headers: {"Content-Type": "application/json"},
         body: JSON.stringify({recording_id: socket.recordingId, meeting_id: captureMeetingId, ...report}), keepalive: true,
       }).catch(() => {});
@@ -1518,7 +1518,7 @@ async function _genererLlmJobb(handling, payload, onProgress, signal) {
   globalThis.meetingWorkspace?.captureRequest(payload);
   const feedbackAudio = feedbackAudioSource(_aktivTranskripsjonskilde);
   const key = crypto.randomUUID();
-  const submitUrl = `/llm/handlinger/${handling}/jobber/${key}`;
+  const submitUrl = `/api/llm/handlinger/${handling}/jobber/${key}`;
   const jobMeetingId = currentMeetingId();
   let accepted = false;
   while (true) {
@@ -1529,7 +1529,7 @@ async function _genererLlmJobb(handling, payload, onProgress, signal) {
     const timeout = setTimeout(() => controller.abort(), 20000);
     let state;
     try {
-      const res = await appFetch(accepted ? `/llm/jobber/${key}` : submitUrl, {
+      const res = await appFetch(accepted ? `/api/llm/jobber/${key}` : submitUrl, {
         ...(accepted ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-Meeting-ID": jobMeetingId}, body: JSON.stringify(payload)}),
         cache: "no-store", signal: controller.signal,
       });
@@ -1570,7 +1570,7 @@ async function _streamReferat(endepunkt, tekst, tittel, ekstra = {}) {
   _referatGenererer = true;
   _oppdaterReferatValgLaas();
   try {
-    const action = endepunkt === "/sammendrag/stream" ? "sammendrag" : "referat";
+    const action = endepunkt === "/api/sammendrag/stream" ? "sammendrag" : "referat";
     const data = await _genererLlmJobb(action, {transkripsjon: tekst, ...ekstra}, melding => {
       if (_referatProgressTimer) clearInterval(_referatProgressTimer);
       _referatProgressTimer = null;
@@ -1591,7 +1591,7 @@ async function hentSammendrag(kilde = "sanntid") {
   _visReferatPanel("Sammendrag");
   document.getElementById("referat-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   try {
-    await _streamReferat("/sammendrag/stream", tekst, "📋 Løpende sammendrag");
+    await _streamReferat("/api/sammendrag/stream", tekst, "📋 Løpende sammendrag");
   } catch (err) {
     _visReferatFeil(err.message);
   }
@@ -1608,7 +1608,7 @@ async function hentReferat(kilde) {
   _visReferatPanel(tittel);
   document.getElementById("referat-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   try {
-    await _streamReferat("/referat/stream", tekst, tittel, valg);
+    await _streamReferat("/api/referat/stream", tekst, tittel, valg);
   } catch (err) {
     _visReferatFeil(err.message);
   }
@@ -1794,7 +1794,7 @@ function _oppdaterModellvalg(id, state, locked) {
 async function lastSystemstatus() {
   const el = document.getElementById("systeminfo-footer");
   try {
-    const res = await appFetch("/system/status");
+    const res = await appFetch("/api/system/status");
     if (res.status === 401) {
       if (el) el.innerHTML = _statusChip("Innlogging", "kreves", "feil");
       const compact = document.getElementById("workspace-service-status");

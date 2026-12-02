@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from frontend.routes.referat import _job_owner, summary_jobs
 from shared.services import llm_observability
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 MAX_BYTES = 2 * 1024 * 1024
 MAX_AUDIO_BYTES = 350 * 1024 * 1024
 

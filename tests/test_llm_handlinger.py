@@ -68,7 +68,7 @@ def test_egendefinert_referat_beholder_systemregler(rullerende):
     assert ("Møtet pågår" in bruker) == rullerende
 
 
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream"])
 @pytest.mark.parametrize("instruksjoner", [None, "", "   "])
 def test_egendefinert_referat_krever_instruksjoner(endpoint, instruksjoner):
     app = FastAPI()
@@ -86,7 +86,7 @@ def test_egendefinert_referat_begrenser_lengde():
     app = FastAPI()
     app.include_router(router)
     with TestClient(app) as klient:
-        svar = klient.post("/referat", json={
+        svar = klient.post("/api/referat", json={
             "transkripsjon": "Vi møtes tirsdag.",
             "scenario": "egendefinert",
             "instruksjoner": "x" * 4001,
@@ -94,7 +94,7 @@ def test_egendefinert_referat_begrenser_lengde():
     assert svar.status_code == 422
 
 
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream"])
 def test_egendefinert_referat_sender_instruksjoner_til_modell(monkeypatch, endpoint):
     calls = []
 
@@ -134,7 +134,7 @@ def test_ukjent_handling_gir_404():
     app.include_router(router)
     klient = TestClient(app)
 
-    res = klient.post("/llm/handlinger/finnes-ikke", json={"transkripsjon": "tekst"})
+    res = klient.post("/api/llm/handlinger/finnes-ikke", json={"transkripsjon": "tekst"})
 
     assert res.status_code == 404
 
@@ -155,7 +155,7 @@ def test_llm_status_lister_modeller(monkeypatch):
         ),
     )
 
-    res = klient.get("/llm/status")
+    res = klient.get("/api/llm/status")
 
     assert res.status_code == 200
     assert res.json() == {
@@ -174,7 +174,7 @@ def test_egendefinert_referat_bruker_egne_instruksjoner(monkeypatch):
     checked_model(monkeypatch, kall)
 
     res = klient.post(
-        "/referat",
+        "/api/referat",
         json={"transkripsjon": "Vi tok en beslutning.", "scenario": scenario, "instruksjoner": "Kort."},
     )
 
@@ -194,7 +194,7 @@ def test_ukjent_referat_scenario_gir_400():
     app.include_router(router)
     klient = TestClient(app)
 
-    res = klient.post("/referat", json={"transkripsjon": "Hei", "scenario": "ukjent"})
+    res = klient.post("/api/referat", json={"transkripsjon": "Hei", "scenario": "ukjent"})
 
     assert res.status_code == 400
     assert "Ukjent referat-scenario" in res.json()["detail"]
@@ -206,7 +206,7 @@ def test_referat_uten_scenario_bruker_basis_0_4(monkeypatch):
     result = "Formålet med møtet\nEt nytt møte avtales."
     kall = AsyncMock(return_value=result)
     monkeypatch.setattr(referat_routes, "kall_llm", kall)
-    response = TestClient(app).post("/referat", json={"transkripsjon": "Vi avtaler et nytt møte."})
+    response = TestClient(app).post("/api/referat", json={"transkripsjon": "Vi avtaler et nytt møte."})
     assert response.status_code == 200
     assert response.json()["scenario"] == "basis_0_4"
     assert response.json()["prompt"]["version"] == "0.4"
@@ -228,7 +228,7 @@ def test_live_referat_bruker_egendefinert_mal(monkeypatch):
     app = FastAPI()
     app.include_router(router)
     response = TestClient(app).post(
-        "/referat/rullerende/stream",
+        "/api/referat/rullerende/stream",
         json={"transkripsjon": "Vi avtaler mandag.", "scenario": scenario, "instruksjoner": "Kort."},
     )
     expected = scenario
@@ -249,7 +249,7 @@ def test_live_referat_avviser_ukjent_scenario():
     app = FastAPI()
     app.include_router(router)
     response = TestClient(app).post(
-        "/referat/rullerende/stream", json={"transkripsjon": "Hei", "scenario": "ukjent"},
+        "/api/referat/rullerende/stream", json={"transkripsjon": "Hei", "scenario": "ukjent"},
     )
     assert response.status_code == 400
 
@@ -270,7 +270,7 @@ def test_utilgjengelig_llm_modell_gir_503(monkeypatch):
         AsyncMock(side_effect=httpx.HTTPStatusError("utilgjengelig", request=request, response=response)),
     )
 
-    res = klient.post("/llm/handlinger/sammendrag", json={"transkripsjon": "Hei"})
+    res = klient.post("/api/llm/handlinger/sammendrag", json={"transkripsjon": "Hei"})
 
     assert res.status_code == 503
     assert res.json()["detail"] == "AI-modellen er ikke tilgjengelig nå"

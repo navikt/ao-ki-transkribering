@@ -58,7 +58,7 @@ class SessionFeedback {
   }
   async load() {
     try {
-      const response = await this.request('/feedback/config', {cache: 'no-store'});
+      const response = await this.request('/api/feedback/config', {cache: 'no-store'});
       if (!response.ok) return;
       this.config = await response.json();
       this.root.hidden = !this.config.enabled;
@@ -165,7 +165,7 @@ class SessionFeedback {
           webm: 'audio/webm', ogg: 'audio/ogg', flac: 'audio/flac'};
         const type = audio.type && audio.type !== 'application/octet-stream' ? audio.type : types[suffix];
         status.textContent = 'Laster opp lyd … Dette kan ta litt tid.';
-        const response = await this.request(`/feedback/${this.pending.id}/audio`, {
+        const response = await this.request(`/api/feedback/${this.pending.id}/audio`, {
           method: 'PUT', headers: {'Content-Type': type || 'application/octet-stream'}, body: audio,
         });
         if (!response.ok) {
@@ -178,7 +178,7 @@ class SessionFeedback {
         this.pending.body.audio_sha256 = uploaded.sha256;
       }
       status.textContent = 'Lagrer tilbakemeldingen …';
-      const response = await this.request(`/feedback/${this.pending.id}`, {
+      const response = await this.request(`/api/feedback/${this.pending.id}`, {
         method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(this.pending.body),
       });
       if (!response.ok) {

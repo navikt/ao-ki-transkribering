@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from shared.core.settings import LLM_BACKEND, LLM_MODELL, TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL
 from shared.services.model_selection import summary_models, transcription_models
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
 MODEL_LABELS = {
     "nordlyd-qwen06b-preview": "Nordlyd Qwen 0.6B (preview)",
@@ -22,7 +22,7 @@ def _choices(models: list[str]) -> dict:
     }
 
 
-@router.get("/api/config")
+@router.get("/config")
 def hent_konfigurasjon():
     return {
         "transcription": _choices(transcription_models(TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL)),

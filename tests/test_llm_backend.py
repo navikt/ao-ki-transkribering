@@ -214,7 +214,7 @@ def test_model_http_errors_return_readable_errors(monkeypatch, stream, status, m
     app = FastAPI()
     app.include_router(router)
     with TestClient(app) as client:
-        response = client.post("/referat/stream" if stream else "/referat", json={
+        response = client.post("/api/referat/stream" if stream else "/api/referat", json={
             "scenario": "egendefinert", "instruksjoner": "Kort.", "transkripsjon": "Vi avtaler et nytt mote."
         })
     assert expected in response.text

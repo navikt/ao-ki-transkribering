@@ -1,5 +1,5 @@
 """
-Benchmark av /sammendrag/stream mot testtranskripsjoner.
+Benchmark av /api/sammendrag/stream mot testtranskripsjoner.
 
 Måler:
   - Tid til første token (TTFT)
@@ -30,7 +30,7 @@ STANDARD_FILER = [
 
 
 def _stream_sammendrag(url: str, transkripsjon: str, modell: str | None) -> dict:
-    endpoint = f"{url.rstrip('/')}/sammendrag/stream"
+    endpoint = f"{url.rstrip('/')}/api/sammendrag/stream"
     payload: dict[str, str] = {"transkripsjon": transkripsjon}
     if modell:
         payload["modell"] = modell
@@ -121,7 +121,7 @@ def _print_tabell(resultater: list[dict]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Benchmark /sammendrag/stream")
+    parser = argparse.ArgumentParser(description="Benchmark /api/sammendrag/stream")
     parser.add_argument(
         "--url",
         default="http://127.0.0.1:8765",

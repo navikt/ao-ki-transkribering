@@ -40,13 +40,13 @@ def test_removed_templates_are_rejected(monkeypatch, scenario):
     monkeypatch.setattr(routes, "kall_llm", call)
     app = FastAPI()
     app.include_router(routes.router)
-    response = TestClient(app).post("/referat", json={"transkripsjon": "Test", "scenario": scenario})
+    response = TestClient(app).post("/api/referat", json={"transkripsjon": "Test", "scenario": scenario})
     assert response.status_code == 400
     assert call.await_count == 0
 
 
 @pytest.mark.parametrize("profile", CURRENT, ids=lambda item: item.id)
-@pytest.mark.parametrize("endpoint", ["/referat", "/referat/stream", "/referat/rullerende/stream"])
+@pytest.mark.parametrize("endpoint", ["/api/referat", "/api/referat/stream", "/api/referat/rullerende/stream"])
 def test_templates_report_metadata_and_use_one_generation(monkeypatch, profile, endpoint):
     text = "Deltaker A: Vi har ikke avtalt noe tiltak."
     call = AsyncMock(return_value="Avtaler\nIngen")
@@ -72,7 +72,7 @@ def test_versioned_templates_reject_custom_instructions(monkeypatch, profile):
     monkeypatch.setattr(routes, "kall_llm", call)
     app = FastAPI()
     app.include_router(routes.router)
-    result = TestClient(app).post("/referat", json={"transkripsjon": "Test", "scenario": profile.id,
+    result = TestClient(app).post("/api/referat", json={"transkripsjon": "Test", "scenario": profile.id,
                                                     "instruksjoner": "Endre prompten"})
     assert result.status_code == 400
     assert call.await_count == 0

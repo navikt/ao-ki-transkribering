@@ -28,18 +28,18 @@ def test_summary_submission_is_idempotent_and_result_survives_status_connection(
     key = str(uuid4())
     payload = {"transkripsjon": "Vi avtaler fredag.", "scenario": "egendefinert", "instruksjoner": "Kort."}
     with TestClient(app) as client:
-        url = f"/llm/handlinger/referat/jobber/{key}"
+        url = f"/api/llm/handlinger/referat/jobber/{key}"
         assert client.post(url, json=payload).status_code == 202
         assert client.post(url, json=payload).status_code == 202
         for _ in range(100):
-            state = client.get(f"/llm/jobber/{key}").json()
+            state = client.get(f"/api/llm/jobber/{key}").json()
             if state["status"] == "ferdig":
                 break
         assert state["status"] == "ferdig"
         assert state["tekst"] == "Vi avtaler fredag."
         assert state["scenario"] == "egendefinert"
-        assert client.get(f"/llm/jobber/{key}").json()["tekst"] == state["tekst"]
-        assert client.get(f"/llm/jobber/{key}").headers["cache-control"] == "no-store"
+        assert client.get(f"/api/llm/jobber/{key}").json()["tekst"] == state["tekst"]
+        assert client.get(f"/api/llm/jobber/{key}").headers["cache-control"] == "no-store"
         assert "owner" not in state and "fingerprint" not in state
         assert client.post(url, json={**payload, "transkripsjon": "Annen tekst"}).status_code == 409
     assert len(calls) == 1
@@ -98,7 +98,7 @@ async def test_summary_job_preserves_completeness_warning_in_status(tmp_path):
     assert state["advarsler"] == [warning]
 
 
-@pytest.mark.parametrize("path", ["/referat", "/llm/handlinger/referat"])
+@pytest.mark.parametrize("path", ["/api/referat", "/api/llm/handlinger/referat"])
 def test_direct_summary_endpoints_preserve_completeness_warning(monkeypatch, path):
     async def generate(*args, **kwargs):
         yield {"type": "ferdig", "tekst": "PVK er uavklart.", "advarsler": ["Referatet kan være ufullstendig."]}

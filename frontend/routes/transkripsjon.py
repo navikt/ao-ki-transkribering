@@ -14,7 +14,7 @@ from shared.services.uploaded_audio import AudioFileError
 from shared.metrics import metrics
 from worker.transkribering.batch import estimert_total_s
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 
 
 def _upload_error(exc: Exception) -> tuple[str, str]:

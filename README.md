@@ -395,6 +395,16 @@ testdata. GCP bruker egne speech- og llama-adapterimages, ikke CPU-arbeideren.
 
 ---
 
+## API
+
+All browser-facing endpoints (JSON, streaming and WebSocket) live under `/api`, for example
+`/api/transkriber`, `/api/llm/jobber/{id}`, `/api/system/status` and `/api/ws/sanntid`.
+OpenAPI is served at `/openapi.json` and interactive docs at `/docs`.
+
+These stay unprefixed: `/` (index), `/static/*`, the NAIS probes `/isAlive`, `/isReady` and
+`/worker/isReady`, `/login`, `/docs`, `/openapi.json`, and the Prometheus metrics listener
+(separate port). Metrics route labels include the prefix, e.g. `/api/llm/jobber/{jobb_id}`.
+
 ## Bruk
 
 ### Batch-transkripsjon
@@ -518,7 +528,7 @@ resultatet lokalt i `JobStore`.
 
 ### Benchmarking
 
-Mål ytelse på `/sammendrag/stream`-endepunktet (krever at serveren kjører):
+Mål ytelse på `/api/sammendrag/stream`-endepunktet (krever at serveren kjører):
 
 ```bash
 python -m benchmarks.sammendrag

@@ -38,7 +38,7 @@ def test_rating_and_retry_do_not_capture_meeting_content(setup):
         'kind': 'llm', 'owner': 'alice', 'status': 'ferdig', 'feedback_source': 'PRIVATE INPUT',
         'tekst': 'PRIVATE OUTPUT', 'modell': 'borealis-4b', 'trace_id': 'trace',
     })
-    url = '/feedback/' + str(uuid4())
+    url = '/api/feedback/' + str(uuid4())
     payload = {'rating': 4, 'category': 'speed', 'job_id': key}
     first = client.put(url, json=payload)
     assert first.status_code == 200
@@ -59,7 +59,7 @@ def test_attachment_uses_owned_generation_input_and_output(setup):
         'feedback_source': 'Original transcript', 'tekst': 'Exact output',
     })
     payload = {'rating': 2, 'category': 'summary_accuracy', 'job_id': key, 'attach': True}
-    url = '/feedback/' + str(uuid4())
+    url = '/api/feedback/' + str(uuid4())
     assert client.put(url, json=payload, headers={'test-owner': 'bob'}).status_code == 404
     assert not packages
     assert client.put(url, json=payload).status_code == 200
@@ -70,7 +70,7 @@ def test_attachment_uses_owned_generation_input_and_output(setup):
 
 def test_gates_validation_and_limits(setup, monkeypatch):
     client, jobs, packages = setup
-    url = '/feedback/' + str(uuid4())
+    url = '/api/feedback/' + str(uuid4())
     base = {'rating': 3, 'category': 'general'}
     assert client.put(url, json={**base, 'audio': 'not allowed'}).status_code == 422
     assert client.put(url, json={**base, 'transcript': 'unexpected'}).status_code == 422
@@ -80,7 +80,7 @@ def test_gates_validation_and_limits(setup, monkeypatch):
     assert client.put(url, json=base, headers={'origin': 'https://evil.example'}).status_code == 403
     monkeypatch.setenv('FEEDBACK_ATTACHMENTS_ENABLED', 'false')
     assert client.put(url, json={**base, 'attach': True, 'transcript': 'private'}).status_code == 403
-    assert client.get('/feedback/config').json() == {'enabled': True, 'attachments': False, 'audio': False, 'max_audio_bytes': feedback.MAX_AUDIO_BYTES}
+    assert client.get('/api/feedback/config').json() == {'enabled': True, 'attachments': False, 'audio': False, 'max_audio_bytes': feedback.MAX_AUDIO_BYTES}
     monkeypatch.delenv('FEEDBACK_BUCKET')
     assert client.put(url, json=base).status_code == 503
     assert not packages
@@ -91,7 +91,7 @@ def test_failures_are_generic_and_do_not_report_success(setup, monkeypatch, capl
     def broken(*args):
         raise RuntimeError('PRIVATE CONTENT AND CREDENTIALS')
     monkeypatch.setattr(feedback, 'save', broken)
-    response = client.put('/feedback/' + str(uuid4()), json={'rating': 1, 'category': 'general'})
+    response = client.put('/api/feedback/' + str(uuid4()), json={'rating': 1, 'category': 'general'})
     assert response.status_code == 503
     assert 'PRIVATE' not in response.text + caplog.text
 
@@ -150,9 +150,9 @@ def test_feedback_routes_require_authentication(monkeypatch):
     app.include_router(feedback.router)
     app.add_middleware(EntraAuthMiddleware)
     client = TestClient(app)
-    assert client.put('/feedback/' + str(uuid4()) + '/audio', content=b'audio').status_code == 401
-    assert client.get('/feedback/config').status_code == 401
-    assert client.put('/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'}).status_code == 401
+    assert client.put('/api/feedback/' + str(uuid4()) + '/audio', content=b'audio').status_code == 401
+    assert client.get('/api/feedback/config').status_code == 401
+    assert client.put('/api/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'}).status_code == 401
 
 
 @pytest.fixture
@@ -179,7 +179,7 @@ def audio_store(setup, monkeypatch):
 def test_audio_requires_opt_in_and_is_scoped_to_submission_owner(audio_store):
     (client, _, packages), objects = audio_store
     submission = str(uuid4())
-    url = '/feedback/' + submission
+    url = '/api/feedback/' + submission
     raw = b'RIFF fictional test audio'
     response = client.put(url + '/audio', content=raw, headers={'content-type': 'audio/wav'})
     assert response.status_code == 200
@@ -199,7 +199,7 @@ def test_audio_requires_opt_in_and_is_scoped_to_submission_owner(audio_store):
 
 def test_audio_limits_and_disable_gate(audio_store, monkeypatch):
     (client, _, _), objects = audio_store
-    url = '/feedback/' + str(uuid4()) + '/audio'
+    url = '/api/feedback/' + str(uuid4()) + '/audio'
     headers = {'content-type': 'audio/wav'}
     assert client.put(url, content=b'', headers=headers).status_code == 422
     assert client.put(url, content=b'bad', headers={'content-type': 'text/html'}).status_code == 415
@@ -216,7 +216,7 @@ def test_audio_cloud_failure_is_generic(audio_store, monkeypatch, caplog):
     def broken(*args):
         raise RuntimeError('PRIVATE AUDIO OR CREDENTIAL')
     monkeypatch.setattr(feedback, 'save_audio', broken)
-    response = client.put('/feedback/' + str(uuid4()) + '/audio', content=b'audio', headers={'content-type': 'audio/wav'})
+    response = client.put('/api/feedback/' + str(uuid4()) + '/audio', content=b'audio', headers={'content-type': 'audio/wav'})
     assert response.status_code == 503
     assert 'PRIVATE' not in response.text + caplog.text
 
@@ -269,7 +269,7 @@ def test_public_https_origin_survives_internal_proxy_url(audio_store, monkeypatc
     public = 'https://ao-ki-transkribering.intern.nav.no'
     monkeypatch.setenv('FEEDBACK_ALLOWED_ORIGINS', public)
     # The app sees HTTP behind the TLS-terminating proxy while the browser sends HTTPS.
-    url = '/feedback/' + str(uuid4())
+    url = '/api/feedback/' + str(uuid4())
     headers = {'origin': public, 'host': 'ao-ki-transkribering.intern.nav.no'}
     if audio:
         response = client.put(url + '/audio', content=b'fictional audio', headers={**headers, 'content-type': 'audio/wav'})
@@ -286,7 +286,7 @@ def test_origin_uses_public_allowlist_not_proxy_host(setup, monkeypatch, origin)
     client, _, _ = setup
     monkeypatch.setenv('FEEDBACK_ALLOWED_ORIGINS',
                        'https://ao-ki-transkribering.intern.nav.no,https://ao-ki-transkribering.ansatt.nav.no')
-    response = client.put('/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'},
+    response = client.put('/api/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'},
                           headers={'origin': origin, 'host': 'internal-api:8765'})
     assert response.status_code == 200
 
@@ -295,7 +295,7 @@ def test_untrusted_origin_cannot_spoof_proxy_headers(setup, monkeypatch):
     client, _, packages = setup
     monkeypatch.setenv('FEEDBACK_ALLOWED_ORIGINS', 'https://ao-ki-transkribering.intern.nav.no')
     for origin in ['https://evil.example', 'null', 'https://ao-ki-transkribering.intern.nav.no.evil.example']:
-        response = client.put('/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'}, headers={
+        response = client.put('/api/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'}, headers={
             'origin': origin, 'host': origin.replace('https://', ''),
             'x-forwarded-host': origin.replace('https://', ''), 'x-forwarded-proto': 'https',
         })
@@ -307,7 +307,7 @@ def test_deployment_without_origin_configuration_fails_closed(setup, monkeypatch
     client, _, packages = setup
     monkeypatch.delenv('FEEDBACK_ALLOWED_ORIGINS', raising=False)
     monkeypatch.setenv('NAIS_CLUSTER_NAME', 'prod-gcp')
-    response = client.put('/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'},
+    response = client.put('/api/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'},
                           headers={'origin': 'http://testserver'})
     assert response.status_code == 403
     assert not packages

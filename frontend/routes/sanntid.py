@@ -23,7 +23,7 @@ from worker.transkribering.sanntid import (
     transkriber_pcm,
 )
 
-router = APIRouter()
+router = APIRouter(prefix="/api")
 logger = logging.getLogger(__name__)
 
 

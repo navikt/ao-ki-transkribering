@@ -141,7 +141,7 @@ class MeetingWorkspace {
     }
     this.el("workspace-prompt-status").textContent = "Henter tekstmal …";
     try {
-      const response = await appFetch("/llm/prompt-definitions/" + encodeURIComponent(scenario), {cache: "no-store"});
+      const response = await appFetch("/api/llm/prompt-definitions/" + encodeURIComponent(scenario), {cache: "no-store"});
       if (!response.ok) throw new Error("prompt unavailable");
       const definition = await response.json();
       if (revision !== this.loading) return;

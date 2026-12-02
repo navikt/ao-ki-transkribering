@@ -132,7 +132,7 @@ class RecordingTransport {
         try {
           const modelQuery = this.model ? `&modell=${encodeURIComponent(this.model)}` : "";
           const speakerQuery = `&talere=${this.speakers}`;
-          response = await this.request(`/recordings/${this.recordingId}/chunks/${row.sequence}?start_sample=${row.start}${modelQuery}${speakerQuery}`, {
+          response = await this.request(`/api/recordings/${this.recordingId}/chunks/${row.sequence}?start_sample=${row.start}${modelQuery}${speakerQuery}`, {
             method: "POST", headers: {"Content-Type": "application/octet-stream"},
             body: pcm.buffer, signal: this.controller.signal,
           });

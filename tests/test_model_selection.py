@@ -43,11 +43,11 @@ def test_uploaded_file_forwards_choice_to_background_job(tmp_path, monkeypatch):
     app = FastAPI()
     app.include_router(transkripsjon.router)
     with TestClient(app) as client:
-        response = client.post("/transkriber", data={"modell": "nb-whisper-small"},
+        response = client.post("/api/transkriber", data={"modell": "nb-whisper-small"},
                                files={"lydfil": ("synthetic.wav", b"test", "audio/wav")})
         assert response.status_code == 200
         assert call.await_args.kwargs["model"] == "nb-whisper-small"
-        rejected = client.post("/transkriber", data={"modell": "borealis-4b"},
+        rejected = client.post("/api/transkriber", data={"modell": "borealis-4b"},
                                files={"lydfil": ("synthetic.wav", b"test", "audio/wav")})
         assert rejected.status_code == 422
         assert call.await_count == 1
