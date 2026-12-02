@@ -1737,6 +1737,33 @@ function _oppdaterKapabilitetVarsel(status) {
   el.style.display = "block";
 }
 
+function _fyllModellvalg(id, valg) {
+  const select = document.getElementById(id);
+  if (!select || !valg?.models?.length) return;
+  select.innerHTML = "";
+  for (const model of valg.models) {
+    const option = document.createElement("option");
+    option.value = model.id;
+    option.textContent = model.label;
+    select.appendChild(option);
+  }
+  select.value = valg.default;
+  select.dataset.choices = valg.models.length > 1 ? "multiple" : "single";
+  select.disabled = valg.locked;
+}
+
+async function lastKonfigurasjon() {
+  try {
+    const res = await appFetch("/api/config");
+    if (!res.ok) return;
+    const konfig = await res.json();
+    _fyllModellvalg("transkripsjon-modell", konfig.transcription);
+    _fyllModellvalg("referat-modell", konfig.summary);
+  } catch {
+    // Statusforespørselen under fyller modellvalgene på nytt hvis dette feiler.
+  }
+}
+
 function _oppdaterModellvalg(id, state, locked) {
   const select = document.getElementById(id);
   const choices = state?.selectable_models;
@@ -1830,7 +1857,7 @@ function kortNavn(sti) {
 }
 
 lastReferatScenarier();
-lastSystemstatus();
+lastKonfigurasjon().then(lastSystemstatus);
 _initReferatEditor();
 setInterval(lastSystemstatus, 30000);
 if (typeof MeetingWorkspace !== "undefined") globalThis.meetingWorkspace = new MeetingWorkspace();
