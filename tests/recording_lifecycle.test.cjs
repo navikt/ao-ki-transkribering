@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {RecordingLifecycle} = require("../frontend/static/recording-lifecycle.js");
+const {RecordingLifecycle} = require("../ui/recording-lifecycle.js");
 
 class Target extends EventTarget {}
 const flush = () => new Promise(resolve => setImmediate(resolve));

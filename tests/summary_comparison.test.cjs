@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {summaryDiffHtml, SummaryComparison} = require("../frontend/static/summary-comparison.js");
+const {summaryDiffHtml, SummaryComparison} = require("../ui/summary-comparison.js");
 
 test("word diff highlights Norwegian changes and escapes model output", () => {
   const html = summaryDiffHtml("Vi møtes tirsdag.\n<script>", "Vi møtes torsdag.\n<img src=x>");

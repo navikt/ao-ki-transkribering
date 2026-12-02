@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {RecordingTransport, MAX_RECORDING_SAMPLES} = require("../frontend/static/recording.js");
+const {RecordingTransport, MAX_RECORDING_SAMPLES} = require("../ui/recording.js");
 
 class Archive {
   rows = new Map();

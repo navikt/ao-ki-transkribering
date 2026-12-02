@@ -75,7 +75,7 @@ def create_app() -> FastAPI:
     app.add_middleware(PasswordGateMiddleware, config=app.state.password_gate_config)
     app.add_middleware(EntraAuthMiddleware)
 
-    _STATIC = Path(__file__).parent / "static"
+    _STATIC = Path(__file__).parent.parent / "ui"
     app.mount("/static", RevalidatedStaticFiles(directory=str(_STATIC), html=True), name="static")
 
     @app.get("/", include_in_schema=False)

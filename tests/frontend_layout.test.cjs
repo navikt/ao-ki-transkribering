@@ -5,13 +5,13 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 test("header and page title do not contain NAV branding", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   assert.doesNotMatch(html.match(/<header[\s\S]*?<\/header>/)[0], /nav-logo|NAV logo/);
   assert.equal(html.match(/<title>(.*?)<\/title>/)[1], "Transkriberit");
 });
 
 test("top bar places confirmation before recording controls and keeps a compact header", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   assert.ok(html.indexOf('id="lydkilde"') < html.indexOf('id="samtykke-hake"'));
   assert.ok(html.indexOf('id="samtykke-hake"') < html.indexOf('id="sanntid-start-knapp"'));
   assert.doesNotMatch(html.match(/<header[\s\S]*?<\/header>/)[0], /class="ingress"/);
@@ -49,11 +49,11 @@ function workspace() {
     clearInterval() {},
     navigator: { clipboard: { writeText: async () => {} } },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/vendor/jsdiff/dist/diff.min.js"), "utf8"), context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/summary-comparison.js"), "utf8"), context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/session-access.js"), "utf8"), context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/recording-lifecycle.js"), "utf8"), context);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/app.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/vendor/jsdiff/dist/diff.min.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/summary-comparison.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/session-access.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/recording-lifecycle.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/app.js"), "utf8"), context);
   vm.runInContext('globalThis.RecordingTransport = class { constructor() { return new WebSocket("/recordings"); } };', context);
   return { element, run: code => vm.runInContext(code, context) };
 }
@@ -134,14 +134,14 @@ test("Basis 0.4 is the initial template and result metadata keeps the actual rel
   for (const [id, title] of [["basis_0_4", "Basis 0.4"], ["utfyllende_0_4", "Utfyllende 0.4"], ["generell_0_4", "Generell 0.4"], ["egendefinert", "Egendefinert"]]) {
     assert.equal(run(`_referatScenarioTittel('${id}')`), title);
   }
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   assert.match(html, /<option value="basis_0_4" selected>Basis 0\.4<\/option>/);
   run("_visReferatResultat('Ingen avtaler.', 'borealis-4b', [], {title:'Basis 0.4'})");
   assert.equal(element("referat-modell-info").textContent, "Modell: borealis-4b · Basis 0.4");
 });
 
 test("prompt choices in fallback HTML are the three presets and custom, without legacy group", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   const select = html.match(/<select id="referat-scenario"[\s\S]*?<\/select>/)[0];
   const options = [...select.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(options, ["basis_0_4", "utfyllende_0_4", "generell_0_4", "egendefinert"]);
@@ -268,7 +268,7 @@ test("uploaded transcript groups sentence fragments but preserves sentence and s
 });
 
 test("audio actions sit below recording controls and copy sits below the transcript", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   assert.ok(html.indexOf('id="opptak-handlinger"') > html.indexOf('id="sanntid-stopp-knapp"'));
   assert.ok(html.indexOf('id="opptak-handlinger"') < html.indexOf('id="sanntid-status"'));
   assert.ok(html.indexOf('onclick="kopierSanntidTekst(this)"') > html.indexOf('id="sanntid-tekst"'));
@@ -294,7 +294,7 @@ test("failed uploaded transcription shows the server's actionable error", async 
 });
 
 test("technical diagnostics are grouped in developer mode and collapsed by default", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../frontend/static/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "../ui/index.html"), "utf8");
   const details = html.match(/<details id="mikrofon-diagnostikk"[\s\S]*?<\/details>/)[0];
   assert.match(details, /<summary>Utviklermodus<\/summary>/);
   assert.match(details, /id="mikrofon-diagnostikk-tekst"/);

@@ -1,6 +1,6 @@
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {SessionAccess} = require("../frontend/static/session-access.js");
+const {SessionAccess} = require("../ui/session-access.js");
 
 test("401 gates subsequent requests; only a successful authenticated probe resumes them", async () => {
   const calls = [], changes = [];

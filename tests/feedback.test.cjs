@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {SessionFeedback} = require('../frontend/static/feedback.js');
+const {SessionFeedback} = require('../ui/feedback.js');
 
 function setup(request) {
   const nodes = new Map();

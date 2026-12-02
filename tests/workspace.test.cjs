@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
-const {summaryDiffHtml} = require("../frontend/static/summary-comparison.js");
+const {summaryDiffHtml} = require("../ui/summary-comparison.js");
 
 function workspace() {
   const nodes = new Map();
@@ -32,7 +32,7 @@ function workspace() {
     startSanntid() { throw new Error("View change restarted recording"); },
     stoppSanntid() { throw new Error("View change stopped recording"); },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "../frontend/static/workspace.js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "../ui/workspace.js"), "utf8"), context);
   const run = code => vm.runInContext(code, context);
   run("globalThis.meetingWorkspace = new MeetingWorkspace()");
   return {el, run};

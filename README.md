@@ -473,7 +473,7 @@ Kodestruktur:
 frontend/
   app.py                     # FastAPI-entrypoint, statiske filer og lifespan
   routes/                    # HTTP/WebSocket-endepunkter og opptaksflyt
-  static/                    # HTML, CSS, JavaScript og AudioWorklet
+  ../ui/                     # HTML, CSS, JavaScript og AudioWorklet (serveres på /static)
   compact_summary.py         # Standard kildekontroll av referater
   grounded_summary.py        # Delte kildeverktøy og uttømmende evalueringsflyt
   summary_jobs.py            # Bakgrunnsjobber for referater
