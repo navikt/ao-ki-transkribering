@@ -4,7 +4,6 @@ version = "0.4"
 mode = "ett_steg"
 model = "hf.co/NbAiLab/borealis-12b-gguf:Q4_K_M"
 cloud_model = "borealis-12b"
-based_on = "basis_0_3"
 temperature = 0.1
 top_p = 0.9
 repeat_penalty = 1.05

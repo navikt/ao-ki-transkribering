@@ -144,7 +144,7 @@ def _renumber_sections(body):
     return "\n".join(lines)
 
 
-def guard_assignments(source, draft, *, comprehensive, include_source_quotes=True):
+def guard_assignments(source, draft, *, comprehensive):
     kept, removed, blocked = [], 0, None
     for line in _paragraphs(draft):
         heading = _heading(line)
@@ -171,8 +171,8 @@ def guard_assignments(source, draft, *, comprehensive, include_source_quotes=Tru
     body = _renumber_sections("\n".join(kept).strip())
     if not any(line.strip() and _heading(line) is None for line in kept):
         body = ""
-    quotes = source_follow_up(source) if comprehensive and include_source_quotes else []
-    if not body and not comprehensive and include_source_quotes:
+    quotes = source_follow_up(source) if comprehensive else []
+    if not body and not comprehensive:
         quotes = [quote for quote in source_follow_up(source) if len(quote.split()) <= 60][:1]
     if quotes:
         if comprehensive:

@@ -15,8 +15,7 @@ from worker.prompts.versions import BASIS_0_4
 
 
 def test_basis_release_has_the_requested_settings():
-    assert BASIS_0_4.metadata() == {"id": "basis_0_4", "title": "Basis 0.4", "version": "0.4", "mode": "ett_steg",
-                                    "based_on": "basis_0_3"}
+    assert BASIS_0_4.metadata() == {"id": "basis_0_4", "title": "Basis 0.4", "version": "0.4", "mode": "ett_steg"}
     assert (BASIS_0_4.model, BASIS_0_4.cloud_model) == ("hf.co/NbAiLab/borealis-12b-gguf:Q4_K_M", "borealis-12b")
     assert (BASIS_0_4.temperature, BASIS_0_4.top_p, BASIS_0_4.num_ctx, BASIS_0_4.max_tokens) == (0.1, 0.9, 32768, 2048)
 

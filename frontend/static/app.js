@@ -1352,6 +1352,15 @@ function oppdaterReferatEditor() {
   document.getElementById("referat-editor-status").textContent = "";
 }
 
+let _sisteReferatTekst = "";
+
+function brukReferatSomUtkast() {
+  if (!_sisteReferatTekst || !_referatEditor) return;
+  if (_referatEditor.getText().trim() && !globalThis.confirm("Erstatte teksten i editoren med det genererte referatet?")) return;
+  _referatEditor.setText(_sisteReferatTekst);
+  _referatEditor.focus();
+}
+
 async function kopierRedigertReferat(knapp) {
   const tekst = document.getElementById("referat-redigert").value;
   if (!tekst.trim()) return;
@@ -1405,6 +1414,9 @@ function _visReferatResultat(tekst, modell, warnings = [], prompt = null) {
   _stopReferatProgress();
   _visReferatAdvarsler("referat-advarsler", warnings);
   referatComparison.update(tekst);
+  _sisteReferatTekst = tekst;
+  const utkastKnapp = document.getElementById("referat-bruk-utkast");
+  if (utkastKnapp) utkastKnapp.disabled = !tekst.trim();
   const panel = document.getElementById("referat-panel");
   panel.setAttribute("aria-busy", "false");
   if (panel.dataset.pendingTitle) document.getElementById("referat-panel-tittel").textContent = panel.dataset.pendingTitle;

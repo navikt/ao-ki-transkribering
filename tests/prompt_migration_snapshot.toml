@@ -2,7 +2,7 @@
 
 [definitions]
 "avtaler_0_1.toml" = "6b297736ca7fcfe98d34e8cd0c4e5046190c8bf5dbd2412d618b33203628bd6b"
-"basis_0_4.toml" = "df4e3c1d1bafe2d573ec59f3ab8c8b8737f76be5fff6a281725bf6b41d4941e8"
+"basis_0_4.toml" = "0a2728864f31f07acd4f2d6102d5231ad6308a60d2484a5f4c809f01640a60b1"
 "generell_0_4.toml" = "4d4b0ad47ef8a57659f873b9df1519d8557318593acb858336e8adb224806b3e"
 "kvalitetssjekk_0_1.toml" = "acc1d8e6d7b69652bf235254f219bbc3f46686240b5b622b71c463a09ca23793"
 "meeting_fragments_0_1.toml" = "ee29fce195aba8a2bcdc50f60c1441d86bc8fa15b3f5c68207dfdaffca161906"

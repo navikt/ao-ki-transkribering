@@ -41,7 +41,36 @@ function toPlainText(doc) {
 
 function textToHtml(text) {
   const escape = value => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return text.split(/\n{2,}/).map(block => `<p>${escape(block).replace(/\n/g, "<br>")}</p>`).join("");
+  const inline = value => escape(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const html = [];
+  let list = null;
+  let paragraph = [];
+  const closeList = () => { if (list) html.push(`</${list}>`); list = null; };
+  const flushParagraph = () => {
+    if (paragraph.length) html.push(`<p>${paragraph.map(inline).join("<br>")}</p>`);
+    paragraph = [];
+  };
+  for (const line of text.split("\n")) {
+    const heading = line.match(/^(#{1,3}) +(.+)$/);
+    const bullet = line.match(/^\s*[-*] +(.+)$/);
+    const numbered = line.match(/^\s*\d+[.)] +(.+)$/);
+    if (heading) {
+      flushParagraph(); closeList();
+      const level = Math.max(2, heading[1].length);
+      html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+    } else if (bullet || numbered) {
+      flushParagraph();
+      const tag = bullet ? "ul" : "ol";
+      if (list !== tag) { closeList(); html.push(`<${tag}>`); list = tag; }
+      html.push(`<li><p>${inline((bullet || numbered)[1])}</p></li>`);
+    } else if (!line.trim()) {
+      flushParagraph(); closeList();
+    } else {
+      closeList(); paragraph.push(line);
+    }
+  }
+  flushParagraph(); closeList();
+  return html.join("");
 }
 
 const COMMANDS = {
