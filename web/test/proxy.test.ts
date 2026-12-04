@@ -47,6 +47,19 @@ describe("proxyToBackend", () => {
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer api-token");
   });
 
+  it("reuses an exchanged token until it nears expiry", async () => {
+    const fetchMock = vi.fn(async (url: string) => url === "http://texas/exchange"
+      ? Response.json({ access_token: "api-token", expires_in: 3600 })
+      : new Response("ok"));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NAIS_TOKEN_EXCHANGE_ENDPOINT", "http://texas/exchange");
+    vi.stubEnv("BACKEND_TOKEN_TARGET", "t");
+    const request = () => new Request("https://web.test/api/x", { headers: { authorization: "Bearer cached-user" } });
+    await proxyToBackend(request());
+    await proxyToBackend(request());
+    expect(fetchMock.mock.calls.filter(([url]) => url === "http://texas/exchange")).toHaveLength(1);
+  });
+
   it("returns 503 when the exchange fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("no", { status: 500 })));
     vi.stubEnv("NAIS_TOKEN_EXCHANGE_ENDPOINT", "http://texas/exchange");
