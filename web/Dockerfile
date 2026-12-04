@@ -3,9 +3,9 @@ ARG RUNTIME_BASE=europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:2
 
 FROM ${BUILD_BASE} AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY web/package.json web/package-lock.json ./
 RUN npm ci
-COPY . .
+COPY web/ .
 RUN npm run build
 
 FROM ${RUNTIME_BASE} AS runtime
