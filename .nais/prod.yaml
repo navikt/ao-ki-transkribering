@@ -42,9 +42,6 @@ spec:
     application:
       enabled: true
       allowAllUsers: true
-    sidecar:
-      enabled: true
-      autoLogin: true
 
   accessPolicy:
     inbound:
