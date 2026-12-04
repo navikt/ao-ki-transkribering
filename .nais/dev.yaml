@@ -13,8 +13,7 @@ spec:
     path: /metrics
     port: "9091"
 
-  ingresses:
-    - https://ao-ki-transkribering.intern.dev.nav.no
+  # No ingress: the web app (web-dev.yaml) owns the public hostname and proxies to this API in-cluster.
 
   # Single replica — real-time WebSocket state (Whisper model + VAD buffer)
   # is process-local. Scale horizontally only after session affinity is solved.
@@ -52,6 +51,9 @@ spec:
       autoLogin: true
 
   accessPolicy:
+    inbound:
+      rules:
+        - application: ao-ki-transkribering-web
     outbound:
       external:
         - host: storage.googleapis.com

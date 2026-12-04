@@ -1,9 +1,11 @@
 import logging
 import asyncio
+import os
 from contextlib import suppress
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -88,6 +90,18 @@ def create_app() -> FastAPI:
 
     paths = [route.path for router in (app, *routers) for route in router.routes if hasattr(route, "path")]
     app.add_middleware(HttpMetricsMiddleware, routes=paths)
+
+    # Added last so it is outermost: preflights are answered before auth and the password gate.
+    web_origins = [origin.strip().rstrip("/") for origin in os.getenv("WEB_ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+    if web_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=web_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            expose_headers=["X-Access-Password-Required"],
+        )
 
     return app
 

@@ -1,0 +1,52 @@
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata:
+  name: ao-ki-transkribering-web
+  namespace: ao-ki-taskforce
+  labels:
+    team: ao-ki-taskforce
+spec:
+  image: {{image}}
+  port: 3000
+
+  ingresses:
+    - https://ao-ki-transkribering.intern.nav.no
+    - https://ao-ki-transkribering.ansatt.nav.no
+
+  replicas:
+    min: 1
+    max: 1
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+  liveness:
+    path: /isAlive
+    initialDelay: 5
+  readiness:
+    path: /isReady
+    initialDelay: 5
+
+  azure:
+    application:
+      enabled: true
+      allowAllUsers: true
+    sidecar:
+      enabled: true
+      autoLogin: true
+
+  # Texas (token exchange) is enabled by azure.application.
+  accessPolicy:
+    outbound:
+      rules:
+        - application: ao-ki-transkribering
+
+  env:
+    - name: BACKEND_URL
+      value: "http://ao-ki-transkribering"
+    - name: BACKEND_TOKEN_TARGET
+      value: "api://prod-gcp.ao-ki-taskforce.ao-ki-transkribering/.default"

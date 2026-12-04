@@ -49,9 +49,31 @@ jobs:
           target: model-worker
           image_suffix: -worker
 
+  build-web:
+    name: Build and push web image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push
+        uses: nais/docker-build-push@v0
+        id: build
+        with:
+          team: ao-ki-taskforce
+          identity_provider: ${{ secrets.NAIS_WORKLOAD_IDENTITY_PROVIDER }}
+          project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
+          docker_context: web
+          dockerfile: web/Dockerfile
+          image_suffix: -web
+
   deploy-dev:
     name: Deploy to dev
-    needs: build-frontend
+    needs: [build-frontend, build-web]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -66,9 +88,16 @@ jobs:
           RESOURCE: .nais/dev.yaml,.nais/alerts.yaml
           VAR: image=${{ needs.build-frontend.outputs.image }}
 
+      - name: Deploy web
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: dev-gcp
+          RESOURCE: .nais/web-dev.yaml
+          VAR: image=${{ needs.build-web.outputs.image }}
+
   deploy-prod:
     name: Deploy to prod
-    needs: [build-frontend, deploy-dev]
+    needs: [build-frontend, build-web, deploy-dev]
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -83,3 +112,10 @@ jobs:
           CLUSTER: prod-gcp
           RESOURCE: .nais/prod.yaml,.nais/alerts.yaml
           VAR: image=${{ needs.build-frontend.outputs.image }}
+
+      - name: Deploy web
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: prod-gcp
+          RESOURCE: .nais/web-prod.yaml
+          VAR: image=${{ needs.build-web.outputs.image }}
