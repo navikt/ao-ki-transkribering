@@ -5,7 +5,7 @@ import { AppProvider, useApp } from "./AppProvider";
 import { DiagnosticsPanel, ModelSelect, PromptPanel } from "./AdvancedPanels";
 import { Feedback, useFeedbackConfig } from "./Feedback";
 import { ReferatEditor } from "./ReferatEditor";
-import { LiveSummary, SummaryPanel } from "./Summary";
+import { LiveSummary } from "./Summary";
 import { Dialog, SpeakerRow } from "./Transcript";
 import { useBatchTranscription } from "@/hooks/useBatchTranscription";
 import { useLiveRecording } from "@/hooks/useLiveRecording";
@@ -391,19 +391,16 @@ function WorkspaceView() {
                   data-usage-action="generate_summary" disabled={llmDisabled} title={llmTitle} onClick={generate}>Generer</button>
                 <span className="fotnote" role="status">{summary.templateStatus}</span>
               </div>
-              {!summary.summary.visible && !summary.live.visible && (
+              {!summary.live.visible && (
                 <div>
                   <h2 className="seksjon-tittel">Utkast</h2>
                   <div className="tomtilstand">Utkastet vises her når det er klart.</div>
                 </div>
               )}
-              {source === "sanntid" && (
-                <LiveSummary live={summary.live} llmAvailable={llmOk} llmMessage={sys.llmMessage}
-                  onToggle={summary.toggleLiveOpen} onAuto={summary.setLiveAuto}
-                  onUpdate={() => summary.updateLive(liveText, liveWords)} />
-              )}
-              <SummaryPanel summary={summary.summary} />
-              <ReferatEditor generatedText={summary.summary.text} />
+              <LiveSummary live={summary.live} llmAvailable={llmOk} llmMessage={sys.llmMessage}
+                onToggle={summary.toggleLiveOpen} onAuto={summary.setLiveAuto}
+                onUpdate={() => summary.updateLive(liveText, liveWords)} showAuto={source === "sanntid"} />
+              <ReferatEditor generatedText={summary.live.text} />
             </div>
           </div>
         </div>

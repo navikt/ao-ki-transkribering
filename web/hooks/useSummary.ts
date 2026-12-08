@@ -217,22 +217,34 @@ export function useSummary({ model, llmAvailable, revealPrompt, onGenerated }: O
     if (!choice) return;
     const title = "📝 " + scenarioTitle(choice.scenario);
     summaryBusy.current = true;
-    setSummary(prev => ({ ...prev, generating: true, visible: true, title: prev.text ? prev.title : title, error: null, progress: "Kobler til …" }));
+    liveAbort.current?.abort();
+    setSummary(prev => ({ ...prev, generating: true, error: null, progress: "Kobler til …" }));
+    setLive(prev => ({ ...prev, visible: true, open: true, updating: true, status: "Kobler til …" }));
     const payload = { transkripsjon: transcript, ...choice, ...(latest.current.model ? { modell: latest.current.model } : {}) };
     capture(payload);
     try {
       const { key, result } = await runLlmJob({
         session, action: "referat", payload, meetingId: currentMeetingId(),
-        onProgress: message => setSummary(prev => ({ ...prev, progress: message })),
+        onProgress: message => {
+          setSummary(prev => ({ ...prev, progress: message }));
+          setLive(prev => ({ ...prev, status: message }));
+        },
       });
       setSummary(prev => ({
         generating: false, visible: true, title, progress: "", text: result.tekst, model: result.modell ?? "",
         promptTitle: result.prompt?.title ?? "", warnings: cleanWarnings(result), error: null,
         previous: prev.text || null,
       }));
+      setLive(prev => ({
+        ...prev, updating: false, previous: prev.text || null, text: result.tekst, title,
+        warnings: cleanWarnings(result),
+        status: "generert " + new Date().toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }),
+        info: "Modell: " + (result.modell || "") + (result.prompt ? " · " + result.prompt.title : ""),
+      }));
       latest.current.onGenerated({ key, transcript, summary: result.tekst, title: result.prompt?.title || "Referat", source, at: new Date() });
     } catch (error) {
       setSummary(prev => ({ ...prev, generating: false, error: (error as Error).message }));
+      setLive(prev => ({ ...prev, updating: false, status: "Kunne ikke generere: " + (error as Error).message }));
     } finally {
       summaryBusy.current = false;
     }
@@ -264,7 +276,7 @@ export function useSummary({ model, llmAvailable, revealPrompt, onGenerated }: O
     } catch (error) {
       if (!controller.signal.aborted) {
         const message = "Kunne ikke oppdatere: " + (error as Error).message;
-        setLive(prev => ({ ...prev, updating: false, status: message, text: prev.text || message }));
+        setLive(prev => ({ ...prev, updating: false, status: message }));
       }
     } finally {
       liveBusy.current = false;
@@ -291,7 +303,10 @@ export function useSummary({ model, llmAvailable, revealPrompt, onGenerated }: O
     setLive(EMPTY_LIVE);
   }, []);
 
-  const resetBatchSummary = useCallback(() => setSummary(EMPTY_SUMMARY), []);
+  const resetBatchSummary = useCallback(() => {
+    setSummary(EMPTY_SUMMARY);
+    setLive(EMPTY_LIVE);
+  }, []);
 
   const busy = summary.generating || live.updating;
 
