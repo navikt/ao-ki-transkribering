@@ -251,7 +251,7 @@ def test_manifests_scrape_a_separate_port_without_disabling_auth():
         assert spec["prometheus"] == {"enabled": True, "path": "/metrics", "port": "9091"}
         assert spec["port"] == 8765
         assert {item["name"]: item["value"] for item in spec["env"]}["METRICS_ENABLED"] == "true"
-        assert spec["azure"]["sidecar"]["autoLogin"] is True
+        assert spec["azure"]["application"]["enabled"] is True
     rule = yaml.safe_load((ROOT / ".nais/alerts.yaml").read_text())
     for item in rule["spec"]["groups"][0]["rules"]:
         assert item["labels"]["namespace"] == "ao-ki-taskforce"
@@ -268,7 +268,7 @@ def test_dashboard_and_deploy_workflow_are_consistent():
             assert 'namespace="ao-ki-taskforce"' in target["expr"]
     workflow = yaml.safe_load((ROOT / ".github/workflows/deploy.yml").read_text())
     for env in ("dev", "prod"):
-        deployment = workflow["jobs"]["deploy-" + env]["steps"][-1]
+        deployment = workflow["jobs"]["deploy-" + env]["steps"][-2]
         assert deployment["env"]["RESOURCE"] == f".nais/{env}.yaml,.nais/alerts.yaml"
 
 

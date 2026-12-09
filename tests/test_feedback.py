@@ -317,7 +317,7 @@ def test_feedback_allowlists_match_manifest_ingresses():
     from pathlib import Path
     import yaml
     for environment in ('dev', 'prod'):
-        manifest = yaml.safe_load(Path(f'.nais/{environment}.yaml').read_text().replace('{{image}}', 'test-image'))
-        spec = manifest['spec']
-        configured = next(item['value'] for item in spec['env'] if item['name'] == 'FEEDBACK_ALLOWED_ORIGINS')
-        assert set(configured.split(',')) == set(spec['ingresses'])
+        api = yaml.safe_load(Path(f'.nais/{environment}.yaml').read_text().replace('{{image}}', 'test-image'))['spec']
+        web = yaml.safe_load(Path(f'.nais/web-{environment}.yaml').read_text().replace('{{image}}', 'test-image'))['spec']
+        configured = next(item['value'] for item in api['env'] if item['name'] == 'FEEDBACK_ALLOWED_ORIGINS')
+        assert set(configured.split(',')) == set(web['ingresses'])

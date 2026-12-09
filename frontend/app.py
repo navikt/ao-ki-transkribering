@@ -6,9 +6,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from pathlib import Path
-from fastapi.staticfiles import StaticFiles
 from frontend.auth import EntraAuthMiddleware
 from frontend.password_gate import PasswordGateConfig, PasswordGateMiddleware
 from frontend.feedback import router as feedback_router
@@ -29,15 +26,6 @@ logging.getLogger("transformers").setLevel(logging.ERROR)
 logging.getLogger("faster_whisper").setLevel(logging.ERROR)
 
 log = logging.getLogger(__name__)
-
-
-class RevalidatedStaticFiles(StaticFiles):
-    """Serve static assets with ETag revalidation instead of versioned URLs."""
-
-    def file_response(self, *args, **kwargs):
-        response = super().file_response(*args, **kwargs)
-        response.headers["Cache-Control"] = "no-cache"
-        return response
 
 
 @asynccontextmanager
@@ -76,13 +64,6 @@ def create_app() -> FastAPI:
     app.state.password_gate_config = PasswordGateConfig.from_env()
     app.add_middleware(PasswordGateMiddleware, config=app.state.password_gate_config)
     app.add_middleware(EntraAuthMiddleware)
-
-    _STATIC = Path(__file__).parent.parent / "ui"
-    app.mount("/static", RevalidatedStaticFiles(directory=str(_STATIC), html=True), name="static")
-
-    @app.get("/", include_in_schema=False)
-    def rot():
-        return FileResponse(_STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
     routers = (config_router, helse_router, transkripsjon_router, referat_router, sanntid_router, recordings_router, feedback_router)
     for router in routers:

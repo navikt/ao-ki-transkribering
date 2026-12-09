@@ -27,14 +27,3 @@ def test_config_lists_selectable_models(monkeypatch, local):
         assert choices["default"] == choices["models"][0]["id"]
         assert all(model["label"] for model in choices["models"])
 
-
-def test_index_is_static_and_assets_revalidate(monkeypatch):
-    client = _client(monkeypatch, local=False)
-    response = client.get("/")
-    assert response.status_code == 200
-    assert "$" not in response.text.replace("${", "").replace("$(", "")
-    assert response.headers["cache-control"] == "no-cache"
-    asset = client.get("/static/app.js")
-    assert asset.status_code == 200
-    assert asset.headers["cache-control"] == "no-cache"
-    assert asset.headers["etag"]
