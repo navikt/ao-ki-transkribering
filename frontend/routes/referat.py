@@ -284,7 +284,6 @@ async def start_llm_job(handling_id: str, jobb_id: UUID, foresporsel: LlmForespo
     try:
         return summary_jobs.submit(str(jobb_id), _job_owner(request), fingerprint, {
             "modell": foresporsel.modell or LLM_MODELL, "handling": handling.id, "scenario": scenario,
-            "feedback_source": foresporsel.transkripsjon,
             **_prompt_metadata(handling, foresporsel),
         }, run, _job_error)
     finally:

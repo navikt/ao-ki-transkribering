@@ -735,19 +735,11 @@ the API. Finish recordings before a cutover; active WebSockets can disconnect.
 ## User feedback
 
 The **Gi tilbakemelding** panel collects a 1–5 usefulness rating, issue category
-and optional comment. Users explicitly select a transcript or one of the ten most
-recent completed generations. Optional attachments contain either the current
-selected transcript or the exact input transcript and original output of the
-selected generation. Users can additionally opt in to share audio: the original
-uploaded file, the complete stopped microphone recording, or a manually selected
-file. Audio is never selected automatically. The editable summary is not attached.
-The preview shows the text and describes the audio source before submission.
-For a microphone recording, the app reads the WAV directly from browser storage;
-no download or manual file selection is needed. Stop the recording first. After a
-reload, restore the temporary recording before sharing it. Audio deleted or expired
-from browser storage cannot be recovered by the feedback form. The file picker is
-an explicit fallback, collapsed when a local audio source is available. Feedback and previews are kept only in
-page memory until submitted; closing the page discards unsent feedback.
+and optional comment. Users can link the feedback to one of the ten most recent
+completed generations; only model and prompt metadata and the optional trace
+reference are used. Transcripts, summaries and audio are never attached or stored.
+Feedback is kept only in page memory until submitted; closing the page discards
+unsent feedback.
 
 `FEEDBACK_ALLOWED_ORIGINS` lists the public application origins (comma separated).
 The dev/prod manifests match their ingress URLs. Origin checks use this list rather
@@ -757,38 +749,24 @@ without the list reject browser submissions; local development can use its direc
 origin. Non-browser clients without Origin still require normal authentication.
 
 `FEEDBACK_BUCKET` enables the panel and authenticated submission API. Unset it to
-disable collection. `FEEDBACK_ATTACHMENTS_ENABLED=true` additionally permits text
-attachments; otherwise the API rejects them. The dev/prod manifests configure
-separate private NAIS-managed GCS buckets and enable text and audio attachments.
-`FEEDBACK_AUDIO_ENABLED=true` enables audio only when text sharing is also enabled;
-unset it or set it to `false` to disable audio separately. Local
-runs default to disabled; to exercise storage locally, use a dedicated test bucket
-and Application Default Credentials. Never use real meeting content for smoke tests.
+disable collection. The dev/prod manifests configure separate private NAIS-managed
+GCS buckets. Local runs default to disabled; to exercise storage locally, use a
+dedicated test bucket and Application Default Credentials.
 
 Each case is one atomic JSON object at `cases/<opaque-case-id>.json`, containing
-rating, category, comment, model/prompt metadata, app image, generation duration,
-optional trace reference and explicitly attached text. Opted-in audio is stored
-separately at `audio/<opaque-case-id>`, with its SHA-256, byte count and media type
-in the case manifest. Uploads are bounded at 350 MiB, use a temporary owner-only
-disk file instead of retaining the full body in server memory, and discard that
-file on completion or failure. Audio is conditionally created before the case
-manifest; only manifests appear in the review listing. Retrying cannot overwrite
-a different audio attachment. Abandoned audio uploads are subject to the same
-30-day bucket lifecycle, even if no case was completed. A browser crash before
-final submission can therefore leave an unlisted audio object until cleanup. User principal IDs and
-job IDs are not copied into the case. Case IDs are owner-scoped; they are not a
-claim of anonymization. Server-side ownership checks apply to referenced jobs.
-Exact generation inputs stay in the existing six-hour job store and are never
-included in the polling response. Older/expired jobs cannot supply attachments.
-Retrying a submission reuses its ID and immutable payload; conflicting payloads
-are rejected. Failed storage never produces a success acknowledgement.
+rating, category, comment, model/prompt metadata, app image, generation duration
+and an optional trace reference. User principal IDs and job IDs are not copied
+into the case. Case IDs are owner-scoped; they are not a claim of anonymization.
+Server-side ownership checks apply to referenced jobs. Retrying a submission
+reuses its ID and immutable payload; conflicting payloads are rejected. Failed
+storage never produces a success acknowledgement.
 
 GCS is the source of truth. A generation's numeric rating is also submitted as a
 `session_usefulness` Langfuse score, using the case ID for deduplication. Comments
-and attachments never enter Langfuse. Score delivery is best effort: failure emits
+never enter Langfuse. Score delivery is best effort: failure emits
 `llm.feedback_score_unavailable` and does not invalidate a successfully saved case.
-There is no background score reconciliation in this first version. General and
-transcript-only feedback have no summary trace and remain in GCS.
+There is no background score reconciliation in this first version. General
+feedback has no summary trace and remains in GCS.
 
 ### Rollout and review
 
@@ -796,8 +774,7 @@ transcript-only feedback have no summary trace and remain in GCS.
    manifests provision buckets and a deletion lifecycle with `age: 30`.
    No infrastructure was applied merely by adding this configuration.
 2. Before collecting real participant content, confirm the permitted investigation
-   purpose, authorized reviewers, location and retention. Set
-   `FEEDBACK_ATTACHMENTS_ENABLED=false` for ratings/comments only.
+   purpose, authorized reviewers, location and retention.
 3. Give the approved reviewer group bucket-scoped `roles/storage.objectViewer`;
    employee application access does not grant investigation access. NAIS manages
    application bucket access. Review the resulting IAM, bucket location and audit
@@ -816,8 +793,8 @@ transcript-only feedback have no summary trace and remain in GCS.
    deployment. The patch refuses a changed ignore list; inspect and merge rather
    than replacing other entries. The internal service also uses the login proxy,
    so it does not bypass this requirement. Do not exempt all public API paths.
-5. With fictional content, submit a rating and a selected generation attachment,
-   verify its preview against the stored case, retry a submission and confirm one
+5. With fictional content, submit a rating linked to a generation,
+   verify the stored case contains no transcript or summary, retry a submission and confirm one
    object, then verify a numeric score on the matching Langfuse trace. Check that
    no comment/transcript/summary appears in Langfuse or logs. Confirm an
    unauthorized account cannot read the bucket.
@@ -826,12 +803,8 @@ Review with your own approved GCP credentials, in a controlled environment:
 
 ```bash
 .venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-feedback-prod list --limit 20
-.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-feedback-prod download CASE_ID --output /approved/local/path/case.json --audio-output /approved/local/path/recording.wav
+.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-feedback-prod download CASE_ID --output /approved/local/path/case.json
 ```
-
-Omit `--audio-output` for text-only cases. For original uploads use an output
-extension matching the manifest's media type. Audio downloads verify the manifest's
-SHA-256. Original filenames are not stored.
 
 Listing returns bounded case metadata without comments or meeting text; it reads
 at most 100 packages and is ordered by object name, not recency. Downloads create a

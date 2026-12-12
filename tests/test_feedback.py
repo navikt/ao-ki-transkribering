@@ -14,7 +14,6 @@ from shared.services.jobs import JobStore
 @pytest.fixture
 def setup(monkeypatch, tmp_path):
     monkeypatch.setenv('FEEDBACK_BUCKET', 'test-feedback')
-    monkeypatch.setenv('FEEDBACK_ATTACHMENTS_ENABLED', 'true')
     monkeypatch.setattr(feedback, '_job_owner', lambda request: request.headers.get('test-owner', 'alice'))
     jobs = SummaryJobs(JobStore(tmp_path))
     monkeypatch.setattr(feedback, 'summary_jobs', jobs)
@@ -35,7 +34,7 @@ def test_rating_and_retry_do_not_capture_meeting_content(setup):
     client, jobs, packages = setup
     key = str(uuid4())
     jobs.store.write_path(jobs.store.result_path(key), {
-        'kind': 'llm', 'owner': 'alice', 'status': 'ferdig', 'feedback_source': 'PRIVATE INPUT',
+        'kind': 'llm', 'owner': 'alice', 'status': 'ferdig',
         'tekst': 'PRIVATE OUTPUT', 'modell': 'borealis-4b', 'trace_id': 'trace',
     })
     url = '/api/feedback/' + str(uuid4())
@@ -45,27 +44,10 @@ def test_rating_and_retry_do_not_capture_meeting_content(setup):
     assert client.put(url, json=payload).json() == first.json()
     assert len(packages) == 1
     package = next(iter(packages.values()))[0]
-    assert package['attachments'] is None
+    assert 'attachments' not in package
     assert 'PRIVATE' not in json.dumps(package)
     assert 'alice' not in json.dumps(package)
     assert client.put(url, json={**payload, 'rating': 1}).status_code == 409
-
-
-def test_attachment_uses_owned_generation_input_and_output(setup):
-    client, jobs, packages = setup
-    key = str(uuid4())
-    jobs.store.write_path(jobs.store.result_path(key), {
-        'kind': 'llm', 'owner': 'alice', 'status': 'ferdig',
-        'feedback_source': 'Original transcript', 'tekst': 'Exact output',
-    })
-    payload = {'rating': 2, 'category': 'summary_accuracy', 'job_id': key, 'attach': True}
-    url = '/api/feedback/' + str(uuid4())
-    assert client.put(url, json=payload, headers={'test-owner': 'bob'}).status_code == 404
-    assert not packages
-    assert client.put(url, json=payload).status_code == 200
-    assert next(iter(packages.values()))[0]['attachments'] == {
-        'transcript': 'Original transcript', 'summary': 'Exact output', 'warnings': [],
-    }
 
 
 def test_gates_validation_and_limits(setup, monkeypatch):
@@ -75,12 +57,10 @@ def test_gates_validation_and_limits(setup, monkeypatch):
     assert client.put(url, json={**base, 'audio': 'not allowed'}).status_code == 422
     assert client.put(url, json={**base, 'transcript': 'unexpected'}).status_code == 422
     assert client.put(url, json={**base, 'rating': True}).status_code == 422
-    assert client.put(url, json={**base, 'attach': True}).status_code == 422
+    assert client.put(url, json={**base, 'attach': True, 'transcript': 'private'}).status_code == 422
     assert client.put(url, content=b'x' * (feedback.MAX_BYTES + 1)).status_code == 413
     assert client.put(url, json=base, headers={'origin': 'https://evil.example'}).status_code == 403
-    monkeypatch.setenv('FEEDBACK_ATTACHMENTS_ENABLED', 'false')
-    assert client.put(url, json={**base, 'attach': True, 'transcript': 'private'}).status_code == 403
-    assert client.get('/api/feedback/config').json() == {'enabled': True, 'attachments': False, 'audio': False, 'max_audio_bytes': feedback.MAX_AUDIO_BYTES}
+    assert client.get('/api/feedback/config').json() == {'enabled': True}
     monkeypatch.delenv('FEEDBACK_BUCKET')
     assert client.put(url, json=base).status_code == 503
     assert not packages
@@ -103,7 +83,7 @@ def test_conditional_object_creation_checks_existing_fingerprint(monkeypatch):
         existing = 'same'
         def upload_from_string(self, text, **kwargs):
             assert kwargs['if_generation_match'] == 0
-            assert json.loads(text) == {'attachments': None}
+            assert json.loads(text) == {'rating': 4}
             if self.conflict:
                 raise PreconditionFailed('exists')
         def reload(self, **kwargs):
@@ -115,12 +95,12 @@ def test_conditional_object_creation_checks_existing_fingerprint(monkeypatch):
             return blob
     monkeypatch.setenv('FEEDBACK_BUCKET', 'test-feedback')
     monkeypatch.setattr(feedback, 'bucket', lambda name: Bucket())
-    feedback.save('case', {'attachments': None}, 'same')
+    feedback.save('case', {'rating': 4}, 'same')
     blob.conflict = True
-    feedback.save('case', {'attachments': None}, 'same')
+    feedback.save('case', {'rating': 4}, 'same')
     blob.existing = 'different'
     with pytest.raises(HTTPException) as exc:
-        feedback.save('case', {'attachments': None}, 'same')
+        feedback.save('case', {'rating': 4}, 'same')
     assert exc.value.status_code == 409
 
 
@@ -150,131 +130,18 @@ def test_feedback_routes_require_authentication(monkeypatch):
     app.include_router(feedback.router)
     app.add_middleware(EntraAuthMiddleware)
     client = TestClient(app)
-    assert client.put('/api/feedback/' + str(uuid4()) + '/audio', content=b'audio').status_code == 401
     assert client.get('/api/feedback/config').status_code == 401
     assert client.put('/api/feedback/' + str(uuid4()), json={'rating': 4, 'category': 'general'}).status_code == 401
 
 
-@pytest.fixture
-def audio_store(setup, monkeypatch):
-    import hashlib
-    monkeypatch.setenv('FEEDBACK_AUDIO_ENABLED', 'true')
-    objects = {}
-    def save_audio(key, stream, digest, content_type):
-        stream.seek(0)
-        raw = stream.read()
-        assert hashlib.sha256(raw).hexdigest() == digest
-        if key in objects and objects[key]['sha256'] != digest:
-            raise HTTPException(409, 'different audio')
-        objects[key] = {'object': f'audio/{key}', 'sha256': digest, 'bytes': len(raw), 'content_type': content_type}
-    def metadata(key, digest):
-        if key not in objects or objects[key]['sha256'] != digest:
-            raise HTTPException(409, 'missing audio')
-        return objects[key]
-    monkeypatch.setattr(feedback, 'save_audio', save_audio)
-    monkeypatch.setattr(feedback, 'audio_metadata', metadata)
-    return setup, objects
-
-
-def test_audio_requires_opt_in_and_is_scoped_to_submission_owner(audio_store):
-    (client, _, packages), objects = audio_store
-    submission = str(uuid4())
-    url = '/api/feedback/' + submission
-    raw = b'RIFF fictional test audio'
-    response = client.put(url + '/audio', content=raw, headers={'content-type': 'audio/wav'})
-    assert response.status_code == 200
-    digest = response.json()['sha256']
-    assert client.put(url + '/audio', content=raw, headers={'content-type': 'audio/wav'}).json() == response.json()
-    assert len(objects) == 1
-    assert client.put(url + '/audio', content=b'different', headers={'content-type': 'audio/wav'}).status_code == 409
-    payload = {'rating': 4, 'category': 'transcription', 'attach': True, 'transcript': 'fictional', 'audio_sha256': digest}
-    assert client.put(url, json=payload, headers={'test-owner': 'bob'}).status_code == 409
-    assert not packages
-    assert client.put(url, json={**payload, 'attach': False, 'transcript': None}).status_code == 403
-    assert client.put(url, json=payload).status_code == 200
-    package = next(iter(packages.values()))[0]
-    assert package['attachments']['audio']['sha256'] == digest
-    assert package['attachments']['audio']['bytes'] == len(raw)
-
-
-def test_audio_limits_and_disable_gate(audio_store, monkeypatch):
-    (client, _, _), objects = audio_store
-    url = '/api/feedback/' + str(uuid4()) + '/audio'
-    headers = {'content-type': 'audio/wav'}
-    assert client.put(url, content=b'', headers=headers).status_code == 422
-    assert client.put(url, content=b'bad', headers={'content-type': 'text/html'}).status_code == 415
-    monkeypatch.setattr(feedback, 'MAX_AUDIO_BYTES', 4)
-    assert client.put(url, content=b'12345', headers=headers).status_code == 413
-    assert not objects
-    monkeypatch.setenv('FEEDBACK_AUDIO_ENABLED', 'false')
-    assert client.put(url, content=b'123', headers=headers).status_code == 403
-    assert not objects
-
-
-def test_audio_cloud_failure_is_generic(audio_store, monkeypatch, caplog):
-    (client, _, _), _ = audio_store
-    def broken(*args):
-        raise RuntimeError('PRIVATE AUDIO OR CREDENTIAL')
-    monkeypatch.setattr(feedback, 'save_audio', broken)
-    response = client.put('/api/feedback/' + str(uuid4()) + '/audio', content=b'audio', headers={'content-type': 'audio/wav'})
-    assert response.status_code == 503
-    assert 'PRIVATE' not in response.text + caplog.text
-
-
-def test_real_audio_storage_helpers_keep_objects_immutable(monkeypatch):
-    import io
-    from google.api_core.exceptions import PreconditionFailed, NotFound
-    class Blob:
-        name = 'audio/case'
-        size = 5
-        content_type = 'audio/wav'
-        conflict = False
-        missing = False
-        existing = 'digest'
-        def upload_from_file(self, stream, **kwargs):
-            assert stream.tell() == 0
-            assert stream.read() == b'audio'
-            assert kwargs['if_generation_match'] == 0
-            if self.conflict:
-                raise PreconditionFailed('already exists')
-        def reload(self, **kwargs):
-            if self.missing:
-                raise NotFound('missing')
-            self.metadata = {'sha256': self.existing}
-    blob = Blob()
-    class Bucket:
-        def blob(self, name):
-            assert name == 'audio/case'
-            return blob
-    monkeypatch.setenv('FEEDBACK_BUCKET', 'test')
-    monkeypatch.setattr(feedback, 'bucket', lambda name: Bucket())
-    source = io.BytesIO(b'audio')
-    source.seek(5)
-    feedback.save_audio('case', source, 'digest', 'audio/wav')
-    blob.conflict = True
-    feedback.save_audio('case', source, 'digest', 'audio/wav')
-    blob.existing = 'another'
-    with pytest.raises(HTTPException) as exc:
-        feedback.save_audio('case', source, 'digest', 'audio/wav')
-    assert exc.value.status_code == 409
-    blob.missing = True
-    with pytest.raises(HTTPException) as exc:
-        feedback.audio_metadata('case', 'digest')
-    assert exc.value.status_code == 409
-
-
-@pytest.mark.parametrize('audio', [False, True])
-def test_public_https_origin_survives_internal_proxy_url(audio_store, monkeypatch, audio):
-    (client, _, _), _ = audio_store
+def test_public_https_origin_survives_internal_proxy_url(setup, monkeypatch):
+    client, _, _ = setup
     public = 'https://ao-ki-transkribering.intern.nav.no'
     monkeypatch.setenv('FEEDBACK_ALLOWED_ORIGINS', public)
     # The app sees HTTP behind the TLS-terminating proxy while the browser sends HTTPS.
     url = '/api/feedback/' + str(uuid4())
     headers = {'origin': public, 'host': 'ao-ki-transkribering.intern.nav.no'}
-    if audio:
-        response = client.put(url + '/audio', content=b'fictional audio', headers={**headers, 'content-type': 'audio/wav'})
-    else:
-        response = client.put(url, json={'rating': 4, 'category': 'general'}, headers=headers)
+    response = client.put(url, json={'rating': 4, 'category': 'general'}, headers=headers)
     assert response.status_code == 200, response.text
 
 

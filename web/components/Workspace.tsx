@@ -17,7 +17,7 @@ import {
   buildDialog, countWords, dialogToText, formatDuration, formatTime, speakerClass, speakerName, uniqueSpeakers,
   type DialogLine, type SpeakerNames,
 } from "@/lib/transcript";
-import type { AudioSource, SystemStatus, TranscriptSource } from "@/lib/types";
+import type { SystemStatus, TranscriptSource } from "@/lib/types";
 import { recordingTime } from "@/lib/util";
 
 type View = "simple" | "advanced";
@@ -93,24 +93,6 @@ function WorkspaceView() {
   const hasBatch = batch.result !== null;
   const activeSource: TranscriptSource | null = source === "batch" ? (hasBatch ? "batch" : null) : (live.started ? "sanntid" : null);
 
-  const audioFor = useCallback((target: TranscriptSource | null): AudioSource | null => {
-    if (target === "batch" && batch.audio) {
-      const file = batch.audio;
-      return { label: "Den opprinnelige lydfilen fra denne transkripsjonen deles i sin helhet.", read: async () => file };
-    }
-    const archive = live.archive;
-    if (target === "sanntid" && archive && !archive.disposed) {
-      return {
-        label: "Opptaket hentes direkte fra nettleserlagringen. Du trenger ikke laste ned eller velge fil. Hele opptaket deles, også tale etter at referatet ble laget. Stopp opptaket før du sender.",
-        read: async () => {
-          if (archive.disposed || !archive.stopped) throw new Error("Opptaket er ikke tilgjengelig eller er fortsatt aktivt.");
-          return archive.wav();
-        },
-      };
-    }
-    return null;
-  }, [batch.audio, live.archive]);
-
   const setName = (src: TranscriptSource) => (n: number, name: string) =>
     setNames(prev => ({ ...prev, [src]: { ...prev[src], [n]: name } }));
 
@@ -168,7 +150,6 @@ function WorkspaceView() {
     summary.generate(transcriptFor(target), activeSource);
   };
 
-  const feedbackTarget: TranscriptSource | null = activeSource ?? (live.archive && !live.archive.disposed ? "sanntid" : null);
 
   const batchSpeakers = useMemo(() => uniqueSpeakers((batch.result?.segmenter ?? []).map(segment => segment.taler)), [batch.result]);
   const liveSpeakers = useMemo(() => uniqueSpeakers(live.lines.map(line => line.speaker)), [live.lines]);
@@ -404,8 +385,7 @@ function WorkspaceView() {
             </div>
           </div>
         </div>
-        <Feedback config={feedbackConfig} generations={generations} currentTarget={feedbackTarget}
-          transcriptFor={transcriptFor} audioFor={audioFor} openSignal={feedbackSignal} />
+        <Feedback config={feedbackConfig} generations={generations} openSignal={feedbackSignal} />
       </main>
       {copyStatus && (
         <div className="handling-status" data-outcome={copyStatus.outcome} role="status" aria-live="polite" aria-atomic="true">

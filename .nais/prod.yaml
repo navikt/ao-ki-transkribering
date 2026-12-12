@@ -73,10 +73,6 @@ spec:
       value: "https://ao-ki-transkribering.intern.nav.no,https://ao-ki-transkribering.ansatt.nav.no"
     - name: FEEDBACK_BUCKET
       value: "ao-ki-transkribering-feedback-prod"
-    - name: FEEDBACK_AUDIO_ENABLED
-      value: "true"
-    - name: FEEDBACK_ATTACHMENTS_ENABLED
-      value: "true"
     - name: LANGFUSE_ENABLED
       value: "true"
     - name: LANGFUSE_BASE_URL

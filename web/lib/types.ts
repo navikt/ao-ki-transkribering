@@ -101,14 +101,6 @@ export interface CaptureGap {
 
 export interface FeedbackConfig {
   enabled: boolean;
-  attachments: boolean;
-  audio: boolean;
-  max_audio_bytes?: number;
-}
-
-export interface AudioSource {
-  label: string;
-  read: () => Promise<Blob>;
 }
 
 export type TranscriptSource = "batch" | "sanntid";
