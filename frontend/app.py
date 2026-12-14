@@ -16,7 +16,7 @@ from frontend.routes.referat import router as referat_router, summary_jobs
 from frontend.routes.sanntid import router as sanntid_router
 from frontend.routes.recordings import router as recordings_router, cleanup_sessions
 from frontend.routes.transkripsjon import router as transkripsjon_router
-from shared.core.runtime import job_store, start_arbeider, stopp_arbeider
+from shared.core.runtime import job_store
 from shared.core.settings import JOB_RETENTION_SECONDS
 from shared.diagnostics import configure_diagnostics
 from frontend.monitoring import HttpMetricsMiddleware, start_metrics_server, stop_metrics_server
@@ -42,7 +42,6 @@ async def lifespan(app: FastAPI):
             await asyncio.sleep(300)
 
     try:
-        prosess = start_arbeider()
         cleanup = asyncio.create_task(expire_results())
         yield
     finally:
@@ -52,7 +51,6 @@ async def lifespan(app: FastAPI):
                 cleanup.cancel()
                 with suppress(asyncio.CancelledError):
                     await cleanup
-            stopp_arbeider(prosess)
         finally:
             await stop_metrics_server(metrics_server)
             await asyncio.to_thread(llm_observability.shutdown)

@@ -127,8 +127,7 @@ def test_overlap_only_result_is_not_emitted_twice():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("remote", [False, True])
-async def test_websocket_dispatches_all_chunks_and_deduplicates_before_sending(monkeypatch, remote):
+async def test_websocket_dispatches_all_chunks_and_deduplicates_before_sending(monkeypatch):
     from frontend.routes import sanntid as routes
     from shared.contracts.transcription import TranskripsjonSvar
 
@@ -164,12 +163,9 @@ async def test_websocket_dispatches_all_chunks_and_deduplicates_before_sending(m
         async def close(self):
             self.closed = True
 
-    monkeypatch.setattr(routes, "hent_sanntidsmodell", lambda: None)
-    monkeypatch.setattr(routes, "transkriber_pcm", transcribe)
     monkeypatch.setattr(routes, "transkriber_remote_pcm", transcribe_remote)
     socket = Socket()
-    handler = routes._sanntid_remote if remote else routes._sanntid_lokal
-    await handler(socket)
+    await routes._sanntid_remote(socket)
     assert socket.closed
     assert audio_lengths == [15, 15, 4]
     assert [message["tekst"] for message in socket.sent] == [

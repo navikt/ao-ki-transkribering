@@ -12,7 +12,6 @@ from shared.services.jobs import JobStore
 def test_failed_upload_returns_actionable_error_without_model_details(tmp_path, monkeypatch, status, expected):
     store = JobStore(tmp_path)
     monkeypatch.setattr(routes, "job_store", store)
-    monkeypatch.setattr(routes, "TRANSKRIPSJON_BACKEND", "remote")
 
     async def fail(*args, **kwargs):
         request = httpx.Request("POST", "https://model.test/?key=PRIVATE")

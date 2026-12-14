@@ -10,7 +10,6 @@ import numpy as np
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field
 
-from shared.core.settings import TRANSKRIPSJON_BACKEND
 from shared.diagnostics import event, failure, recording_id
 from shared.metrics import metrics
 from frontend.recording_diagnostics import RecordingSocket, observe_task
@@ -19,8 +18,6 @@ from worker.transkribering.sanntid import (
     VadBuffer,
     SegmentSamler,
     LydChunk,
-    hent_sanntidsmodell,
-    transkriber_pcm,
 )
 
 router = APIRouter(prefix="/api")
@@ -108,14 +105,11 @@ async def sanntid_ws(websocket: WebSocket):
     await websocket.accept()
     websocket = RecordingSocket(websocket)
     token = recording_id.set(str(uuid4()))
-    event("recording.opened", backend=TRANSKRIPSJON_BACKEND)
+    event("recording.opened", backend="remote")
     heartbeat = observe_task(asyncio.create_task(_heartbeat(websocket)), "heartbeat")
     try:
         await websocket.send_json({"type": "session", "recording_id": recording_id.get()})
-        if TRANSKRIPSJON_BACKEND == "remote":
-            await _sanntid_remote(websocket)
-        else:
-            await _sanntid_lokal(websocket)
+        await _sanntid_remote(websocket)
     except asyncio.CancelledError:
         event("recording.cancelled", **websocket.snapshot())
         raise
@@ -128,100 +122,6 @@ async def sanntid_ws(websocket: WebSocket):
             await heartbeat
         event("recording.ended", **websocket.snapshot())
         recording_id.reset(token)
-
-
-async def _sanntid_lokal(websocket: WebSocket) -> None:
-    """Startup-selected local ASR and diarisation."""
-    try:
-        await asyncio.to_thread(hent_sanntidsmodell)
-    except Exception as e:
-        await websocket.send_json({"type": "feil", "melding": str(e)})
-        await websocket.close()
-        return
-
-    buf = VadBuffer(preserve_audio=True)
-    transkriber_kø: asyncio.Queue = websocket.queue if isinstance(websocket, RecordingSocket) else asyncio.Queue(maxsize=4)
-    prototyper_state: list[np.ndarray | None] = [None]
-    samler = SegmentSamler()
-
-    async def transkriber_worker():
-        while True:
-            chunk = await transkriber_kø.get()
-            if chunk is None:
-                break
-            started = time.monotonic()
-            logger.info("Audio chunk start=%.2fs duration=%.2fs rms=%.5f backend=local",
-                        chunk.start_s, len(chunk.pcm) / 16000,
-                        float(np.sqrt(np.mean(chunk.pcm ** 2))))
-            try:
-                resultat, ny_proto = await asyncio.to_thread(
-                    transkriber_pcm, chunk.pcm, prototyper_state[0]
-                )
-            except Exception as exc:
-                failure("recording.inference_failed", exc, backend="local", chunk_start_s=chunk.start_s)
-                samler.legg_til(None, chunk)
-                try:
-                    await websocket.send_json({"type": "feil", "melding": f"Transkribering feilet: {exc}"})
-                except Exception:
-                    pass
-                transkriber_kø.task_done()
-                continue
-            prototyper_state[0] = ny_proto
-            resultat = samler.legg_til(resultat, chunk)
-            logger.info("Audio result start=%.2fs elapsed=%.2fs characters=%d speakers=%d",
-                        chunk.start_s, time.monotonic() - started,
-                        len(resultat.get("tekst", "")) if resultat else 0,
-                        len({s.get("taler") for s in resultat.get("segmenter", [])}) if resultat else 0)
-            if resultat and resultat.get("tekst"):
-                try:
-                    await websocket.send_json({
-                        "type": "segment",
-                        "tekst": resultat["tekst"],
-                        "segmenter": resultat["segmenter"],
-                    })
-                except Exception:
-                    pass
-            transkriber_kø.task_done()
-
-    worker_task = observe_task(asyncio.create_task(transkriber_worker()), "local_worker")
-
-    async def send_til_modell(chunk: LydChunk):
-        await transkriber_kø.put(chunk)
-
-    try:
-        while True:
-            melding = await websocket.receive()
-            if melding.get("type") == "websocket.disconnect":
-                break
-            if "text" in melding:
-                data = json.loads(melding["text"])
-                if data.get("type") == "stopp":
-                    if isinstance(websocket, RecordingSocket):
-                        websocket.stop_requested = True
-                        event("recording.stop_requested", **websocket.snapshot())
-                    rest = buf.flush_alt()
-                    if rest is not None:
-                        await send_til_modell(rest)
-                    break
-            elif "bytes" in melding:
-                raw = melding["bytes"]
-                if not raw:
-                    continue
-                n_samples = len(raw) // 4
-                if n_samples == 0:
-                    continue
-                samples = np.frombuffer(raw, dtype="<f4").copy()
-                for chunk in buf.legg_til(samples):
-                    await send_til_modell(chunk)
-    except WebSocketDisconnect:
-        pass
-    finally:
-        await transkriber_kø.put(None)
-        await worker_task
-        try:
-            await websocket.close()
-        except (RuntimeError, WebSocketDisconnect):
-            pass
 
 
 async def _sanntid_remote(websocket: WebSocket) -> None:

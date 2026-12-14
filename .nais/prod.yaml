@@ -94,10 +94,6 @@ spec:
       value: "true"
     - name: JOB_RETENTION_SECONDS
       value: "21600"
-    - name: TRANSKRIPSJON_BACKEND
-      value: remote
-    - name: START_LOKAL_WORKER
-      value: "false"
     - name: LLM_BACKEND
       value: openai
     - name: AI_PROXY_URL

@@ -14,7 +14,7 @@ Tekstmalene vises i denne rekkefølgen:
 | **Generell 0.4** | Nøytralt, utfyllende sammendrag i prosa uten Nav-kontekst | 3072 tokener |
 | **Egendefinert** | Egne instruksjoner om struktur og vektlegging | Modellens standard |
 
-Definisjonene ligger i `worker/prompts/versions/{basis,utfyllende,generell}_0_4.toml`.
+Definisjonene ligger i `prompts/{basis,utfyllende,generell}_0_4.toml`.
 Utgitte versjoner er uforanderlige. Alle tre bruker `ett_steg`, temperatur 0.1,
 top-p 0.9, repetisjonsstraff 1.05 og 32768 tokener kontekst, og har ingen
 strukturkontroll av svaret.
@@ -53,7 +53,7 @@ mellom 1 og 2. Uten dette kan en NAIS-utrulling bli avvist med HTTP 403.
 ## Kilder i kode
 
 De faste system- og brukerpromptene ligger i TOML under
-`worker/prompts/versions/`. Python-filene beholder sammensetting, validering,
+`prompts/` i repoets rot, delt av API og worker. Python-filene beholder sammensetting, validering,
 JSON-skjemaer og kjøremåte. Feilmeldinger, UI-tekster og syntetiske
 benchmark-/testdata er ikke promptdefinisjoner.
 
@@ -73,7 +73,7 @@ og start appen på nytt. Det finnes ikke hot-reload i prod.
 
 | Fil | Ansvar |
 |-----|--------|
-| [worker/prompts/versions/](worker/prompts/versions/) | Versjonerte prompttekster og tilhørende innstillinger |
+| [prompts/](prompts/) | Versjonerte prompttekster og tilhørende innstillinger |
 | [worker/prompts/motereferat.py](worker/prompts/motereferat.py) | Python-navn for prompter i TOML |
 | [worker/prompts/handlinger.py](worker/prompts/handlinger.py) | Tilgjengelige scenarier, standardvalg og svarbudsjetter |
 | [frontend/routes/referat.py](frontend/routes/referat.py) | Setter sammen valgt mal |

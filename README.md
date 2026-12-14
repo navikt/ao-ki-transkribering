@@ -279,7 +279,7 @@ python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
 | Variabel | Standard                     | Beskrivelse |
 |----------|------------------------------|-------------|
 | `WHISPER_MODELL` | `NbAiLab/nb-whisper-medium`  | Modell for batch-transkripsjon |
-| `LOKAL_ASR_BACKEND` | `whisper` | Lokal ASR: `whisper` eller eksperimentell `nemotron` |
+| `LOKAL_ASR_BACKEND` | `whisper` | ASR i modellarbeideren: `whisper` eller eksperimentell `nemotron` |
 | `NEMOTRON_MODELL` | `nvidia/nemotron-3.5-asr-streaming-0.6b` | Lokal Nemotron-modell |
 | `NEMOTRON_ENHET` | CUDA hvis tilgjengelig, ellers CPU | `cpu` eller `cuda`; MPS er ikke validert |
 | `NEMOTRON_CPU_THREADS` | `4` | CPU-traader for Nemotron |
@@ -294,9 +294,7 @@ python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
 | `OLLAMA_MODELL` | som `LLM_MODELL` | Eldre alias for `LLM_MODELL` i Ollama-modus |
 | `OLLAMA_NUM_CTX` | `32768`                      | Kontekstvindauge for LLM (tokens) |
 | `ARBEIDSMAPPE` | midlertidig mappe | Mappe for lyd- og jobbstatusfiler |
-| `START_LOKAL_WORKER` | `true` | Starter lokal transkripsjonsarbeider sammen med API-et |
-| `TRANSKRIPSJON_BACKEND` | `local` | `local` eller `remote` modellbackend for batch-transkripsjon |
-| `TRANSKRIPSJON_SERVICE_URL` | `http://127.0.0.1:9000` | URL til ekstern modellarbeider ved `TRANSKRIPSJON_BACKEND=remote` |
+| `TRANSKRIPSJON_SERVICE_URL` | `http://127.0.0.1:9000` | URL til modellarbeideren som transkriberer (API-et kjører ikke ASR selv) |
 | `TRANSKRIPSJON_MODELL` | `nb-whisper-large` i NAIS | Modellnavn sendt til OpenAI-kompatibel transkripsjons-API |
 
 Referater og sammendrag bruker originaltranskripsjonen direkte når den passer i
@@ -375,7 +373,7 @@ docker run --rm -p 127.0.0.1:8765:8765 \
   --env-file /path/to/runtime.env transkriberit-api
 ```
 
-Miljøfilen må angi `TRANSKRIPSJON_BACKEND=remote`, modellarbeiderens URL og
+Miljøfilen må angi modellarbeiderens URL og
 LLM-backend med nødvendige tilganger. Adresser på vertsmaskinen er ikke
 containerens `localhost`. Se miljøvariablene over og sikkerhetsoppsettet for GCP.
 
@@ -401,8 +399,15 @@ All browser-facing endpoints (JSON, streaming and WebSocket) live under `/api`, 
 `/api/transkriber`, `/api/llm/jobber/{id}`, `/api/system/status` and `/api/ws/sanntid`.
 OpenAPI is served at `/openapi.json` and interactive docs at `/docs`.
 
-These stay unprefixed: `/` (index), `/static/*`, the NAIS probes `/isAlive`, `/isReady` and
-`/worker/isReady`, `/login`, `/docs`, `/openapi.json`, and the Prometheus metrics listener
+The API contract lives in `contract/`: `openapi.json` is generated with
+`AUTH_REQUIRED=false python scripts/export-openapi.py` (a test fails if it drifts), and
+`PROTOCOLS.md` describes what OpenAPI cannot express (SSE, WebSocket, polling, resumable chunks).
+`tests/contract/` runs against the in-process app, or against another implementation with
+`CONTRACT_BASE_URL`. `tests/golden/` replays recorded model conversations through the summary
+engine (regenerate with `python scripts/record-golden-summary.py`). Prompt definitions are in
+`prompts/*.toml`, shared by every implementation.
+
+These stay unprefixed: `/` (index), `/static/*`, the NAIS probes `/isAlive` and `/isReady`, `/login`, `/docs`, `/openapi.json`, and the Prometheus metrics listener
 (separate port). Metrics route labels include the prefix, e.g. `/api/llm/jobber/{jobb_id}`.
 
 ## Bruk
@@ -518,7 +523,7 @@ start disse kommandoene i hvert sitt terminalvindu:
 
 ```bash
 python -m uvicorn worker.app:app --host 127.0.0.1 --port 9000
-TRANSKRIPSJON_BACKEND=remote TRANSKRIPSJON_SERVICE_URL=http://127.0.0.1:9000 \
+TRANSKRIPSJON_SERVICE_URL=http://127.0.0.1:9000 \
   LLM_BACKEND=ollama \
   python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
 ```

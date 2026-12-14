@@ -15,7 +15,6 @@ def _client() -> TestClient:
 
 
 def test_system_status_reports_ok_models(monkeypatch):
-    monkeypatch.setattr(helse_routes, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(helse_routes, "TRANSKRIPSJON_MODELL", "nb-whisper-large")
     monkeypatch.setattr(helse_routes, "LLM_MODELL", "borealis-12b")
     monkeypatch.setattr(helse_routes, "LLM_BACKEND", "openai")
@@ -44,7 +43,6 @@ def test_system_status_reports_ok_models(monkeypatch):
 
 
 def test_system_status_reports_missing_models(monkeypatch):
-    monkeypatch.setattr(helse_routes, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(helse_routes, "TRANSKRIPSJON_MODELL", "nb-whisper-large")
     monkeypatch.setattr(helse_routes, "LLM_MODELL", "borealis-12b")
     monkeypatch.setattr(

@@ -14,7 +14,6 @@ _standard_llm_modell = "borealis-4b:latest" if LLM_BACKEND == "ollama" else "bor
 LLM_MODELL = os.getenv("LLM_MODELL", os.getenv("OLLAMA_MODELL", _standard_llm_modell))
 _arbeidsmappe = os.getenv("ARBEIDSMAPPE")
 ARBEIDSMAPPE = Path(_arbeidsmappe) if _arbeidsmappe else Path(tempfile.mkdtemp(prefix="transkribering_"))
-TRANSKRIPSJON_BACKEND = os.getenv("TRANSKRIPSJON_BACKEND", "local")  # "local" | "remote"
 AI_PROXY_URL = os.getenv("AI_PROXY_URL", os.getenv("TRANSKRIPSJON_SERVICE_URL", "http://127.0.0.1:9000"))
 AI_PROXY_API_KEY = os.getenv("AI_PROXY_API_KEY", "")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
@@ -26,13 +25,5 @@ JOB_RETENTION_SECONDS = int(os.getenv("JOB_RETENTION_SECONDS", "21600"))
 if JOB_RETENTION_SECONDS <= 0:
     raise ValueError("JOB_RETENTION_SECONDS must be positive")
 TRANSKRIPSJON_API_PATH = os.getenv("TRANSKRIPSJON_API_PATH", "/transkriber")
-_standard_transkripsjon_modell = "nb-whisper-large" if TRANSKRIPSJON_BACKEND == "remote" else MODELL_ID
-TRANSKRIPSJON_MODELL = os.getenv("TRANSKRIPSJON_MODELL", _standard_transkripsjon_modell)
+TRANSKRIPSJON_MODELL = os.getenv("TRANSKRIPSJON_MODELL", "nb-whisper-large")
 REMOTE_DIARIZATION_MODEL = os.getenv("REMOTE_DIARIZATION_MODEL", "")
-_start_lokal_worker_default = "true" if TRANSKRIPSJON_BACKEND == "local" else "false"
-START_LOKAL_WORKER = os.getenv("START_LOKAL_WORKER", _start_lokal_worker_default).lower() in {
-    "1",
-    "true",
-    "ja",
-    "yes",
-}

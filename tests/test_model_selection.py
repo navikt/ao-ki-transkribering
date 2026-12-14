@@ -6,10 +6,10 @@ from shared.services import llm_proxy_client
 
 
 def test_choices_keep_configured_defaults_and_separate_model_types():
-    assert transcription_models("remote", "nordlyd-qwen06b-preview") == [
+    assert transcription_models("nordlyd-qwen06b-preview") == [
         "nordlyd-qwen06b-preview", "nb-whisper-large", "nb-whisper-small"]
     assert summary_models("openai", "borealis-12b") == ["borealis-12b", "borealis-4b"]
-    assert transcription_models("local", "local-asr") == ["local-asr"]
+    assert transcription_models("local-asr") == ["local-asr"]
     assert summary_models("ollama", "local-llm") == ["local-llm"]
     assert resolve_model(None, ["default"]) == "default"
     with pytest.raises(ValueError):
@@ -35,7 +35,6 @@ def test_uploaded_file_forwards_choice_to_background_job(tmp_path, monkeypatch):
     from shared.services.jobs import JobStore
     from shared.contracts.transcription import TranskripsjonSvar
 
-    monkeypatch.setattr(transkripsjon, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(transkripsjon, "TRANSKRIPSJON_MODELL", "nb-whisper-large")
     monkeypatch.setattr(transkripsjon, "job_store", JobStore(tmp_path))
     call = AsyncMock(return_value=TranskripsjonSvar(tekst="Test", segmenter=[]))

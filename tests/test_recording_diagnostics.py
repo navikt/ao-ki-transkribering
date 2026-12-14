@@ -93,7 +93,6 @@ async def test_session_correlation_and_context_cleanup(monkeypatch, events):
     async def handler(socket):
         assert diagnostics.recording_id.get() == sent[0]["recording_id"]
 
-    monkeypatch.setattr(sanntid, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(sanntid, "_sanntid_remote", handler)
     await sanntid.sanntid_ws(SimpleNamespace(accept=accept, send_json=send))
     assert diagnostics.recording_id.get() is None

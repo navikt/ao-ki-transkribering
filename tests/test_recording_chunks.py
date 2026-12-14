@@ -1,4 +1,5 @@
 import asyncio
+from types import SimpleNamespace
 import numpy as np
 import pytest
 from fastapi import FastAPI
@@ -9,11 +10,14 @@ from frontend.routes import recordings
 KEY = "00000000-0000-4000-8000-000000000000"
 
 
+async def silence(pcm, **kwargs):
+    return SimpleNamespace(model_dump=lambda: {"tekst": "", "segmenter": []})
+
+
 @pytest.fixture
 def client(monkeypatch):
     recordings.sessions.clear()
-    monkeypatch.setattr(recordings, "TRANSKRIPSJON_BACKEND", "local")
-    monkeypatch.setattr(recordings, "transkriber_pcm", lambda pcm, speakers: (None, speakers))
+    monkeypatch.setattr(recordings, "transkriber_remote_pcm", silence)
     app = FastAPI()
     app.include_router(recordings.router)
     with TestClient(app) as client:
@@ -28,7 +32,11 @@ def post(client, seq=0, start=0, pcm=None):
 
 def test_silence_is_processed_and_duplicate_is_cached(client, monkeypatch):
     calls = []
-    monkeypatch.setattr(recordings, "transkriber_pcm", lambda pcm, state: (calls.append(1), None))
+    async def count(pcm, **kwargs):
+        calls.append(1)
+        return await silence(pcm)
+
+    monkeypatch.setattr(recordings, "transkriber_remote_pcm", count)
     first = post(client)
     assert first.status_code == 200
     assert first.json()["state"] == "processed"
@@ -46,19 +54,22 @@ def test_contiguous_timeline_and_final_partial_chunk(client):
 
 
 def test_failed_chunk_can_retry_without_advancing(client, monkeypatch):
-    def fail(*args):
+    async def fail(*args, **kwargs):
         raise RuntimeError("private")
-    monkeypatch.setattr(recordings, "transkriber_pcm", fail)
+    monkeypatch.setattr(recordings, "transkriber_remote_pcm", fail)
     assert post(client).status_code == 503
     assert recordings.sessions[KEY].sequence == -1
-    monkeypatch.setattr(recordings, "transkriber_pcm", lambda *args: (None, None))
+    monkeypatch.setattr(recordings, "transkriber_remote_pcm", silence)
     assert post(client).status_code == 200
 
 
 def test_segments_use_absolute_audio_time(client, monkeypatch):
     assert post(client).status_code == 200
-    monkeypatch.setattr(recordings, "transkriber_pcm", lambda *args: (
-        {"tekst": "hei", "segmenter": [{"tekst": "hei", "start": 2, "slutt": 3}]}, None))
+    async def speech(pcm, **kwargs):
+        return SimpleNamespace(model_dump=lambda: {
+            "tekst": "hei", "segmenter": [{"tekst": "hei", "start": 2, "slutt": 3}]})
+
+    monkeypatch.setattr(recordings, "transkriber_remote_pcm", speech)
     result = post(client, 1, 224000).json()
     assert result["segmenter"][0]["start"] == 16
     assert result["segmenter"][0]["slutt"] == 17
@@ -77,7 +88,6 @@ def test_recording_model_is_forwarded_and_cannot_change_mid_session(client, monk
         calls.append(kwargs["model"])
         return TranskripsjonSvar(tekst="", segmenter=[])
 
-    monkeypatch.setattr(recordings, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(recordings, "TRANSKRIPSJON_MODELL", "nb-whisper-large")
     monkeypatch.setattr(recordings, "transkriber_remote_pcm", model)
     url = f"/api/recordings/{KEY}/chunks/0?start_sample=0&modell="
@@ -111,7 +121,6 @@ async def test_disconnected_request_does_not_cancel_processing(monkeypatch):
             return {"type": "http.request", "body": np.zeros(16000, dtype="<f4").tobytes()}
         return Request({"type": "http", "method": "POST", "path": "/"}, receive)
 
-    monkeypatch.setattr(recordings, "TRANSKRIPSJON_BACKEND", "remote")
     monkeypatch.setattr(recordings, "transkriber_remote_pcm", model)
     first = asyncio.create_task(recordings.upload_chunk(UUID(KEY), 0, request(), 0))
     await entered.wait()

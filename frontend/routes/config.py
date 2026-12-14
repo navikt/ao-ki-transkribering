@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from shared.core.settings import LLM_BACKEND, LLM_MODELL, TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL
+from shared.core.settings import LLM_BACKEND, LLM_MODELL, TRANSKRIPSJON_MODELL
 from shared.services.model_selection import summary_models, transcription_models
 
 router = APIRouter(prefix="/api")
@@ -25,6 +25,6 @@ def _choices(models: list[str]) -> dict:
 @router.get("/config")
 def hent_konfigurasjon():
     return {
-        "transcription": _choices(transcription_models(TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL)),
+        "transcription": _choices(transcription_models(TRANSKRIPSJON_MODELL)),
         "summary": _choices(summary_models(LLM_BACKEND, LLM_MODELL)),
     }

@@ -9,12 +9,12 @@ from uuid import UUID
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from shared.core.settings import TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL
+from shared.core.settings import TRANSKRIPSJON_MODELL
 from shared.services.model_selection import resolve_model, transcription_models
 from shared.diagnostics import event, failure, recording_id
 from shared.metrics import observe
 from shared.services.transkripsjon_client import transkriber_remote_pcm
-from worker.transkribering.sanntid import LydChunk, SegmentSamler, transkriber_pcm
+from worker.transkribering.sanntid import LydChunk, SegmentSamler
 
 router = APIRouter(prefix="/api")
 RATE = 16000
@@ -31,7 +31,6 @@ class Session:
     digest: str = ""
     task: asyncio.Task | None = None
     result: dict | None = None
-    speakers: object = None
     n_talere: int = 2
     collector: SegmentSamler = field(default_factory=SegmentSamler)
 
@@ -51,16 +50,11 @@ async def process(session, key, sequence, start, raw):
     token = recording_id.set(key)
     try:
         pcm = np.frombuffer(raw, dtype="<f4").copy()
-        if TRANSKRIPSJON_BACKEND == "remote":
-            reply = await transkriber_remote_pcm(pcm, session_id=key, chunk_start=start / RATE, model=session.model,
-                                                n_talere=session.n_talere)
-            result = reply.model_dump()
-            speakers = None
-        else:
-            result, speakers = await asyncio.to_thread(transkriber_pcm, pcm, session.speakers)
+        reply = await transkriber_remote_pcm(pcm, session_id=key, chunk_start=start / RATE, model=session.model,
+                                            n_talere=session.n_talere)
+        result = reply.model_dump()
         overlap = max(0, session.end - start) / RATE
         result = session.collector.legg_til(result, LydChunk(pcm, start / RATE, overlap))
-        session.speakers = speakers
         session.end = start + len(pcm)
         session.sequence = sequence
         session.result = dict(type="segment", sequence=sequence, start_sample=start,
@@ -81,7 +75,7 @@ async def process(session, key, sequence, start, raw):
 async def upload_chunk(key: UUID, sequence: int, request: Request,
                        start_sample: int = Query(ge=0, le=16000 * 8 * 3600), modell: str | None = None, talere: int = Query(2, ge=0, le=4)):
     try:
-        selected_model = resolve_model(modell, transcription_models(TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL))
+        selected_model = resolve_model(modell, transcription_models(TRANSKRIPSJON_MODELL))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     if sequence < 0 or sequence > 2200:

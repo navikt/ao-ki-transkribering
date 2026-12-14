@@ -68,7 +68,7 @@ docker run --rm --gpus all -e VLLM_API_KEY -p 127.0.0.1:8000:8000 \
   -v /path/to/nordlyd-aligner:/models/nordlyd-aligner:ro nordlyd-speech
 ```
 
-For a local app trial, set `TRANSKRIPSJON_BACKEND=remote`,
+For a local app trial, set
 `TRANSKRIPSJON_SERVICE_URL=http://127.0.0.1:8000`,
 `TRANSKRIPSJON_API_PATH=/v1/audio/transcriptions`, and
 `TRANSKRIPSJON_MODELL=nordlyd-qwen06b-preview`. Set `TRANSKRIPSJON_API_KEY`

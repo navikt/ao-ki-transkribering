@@ -27,17 +27,6 @@ def test_batch_startup_selects_nemotron_without_loading_whisper(monkeypatch):
     assert transcriber.enhet == "cpu"
 
 
-def test_system_info_shows_nemotron_for_batch_and_recording(monkeypatch):
-    from frontend.routes import helse
-
-    monkeypatch.setattr(helse, "TRANSKRIPSJON_BACKEND", "local")
-    monkeypatch.setattr(helse, "LOKAL_ASR_BACKEND", "nemotron")
-    monkeypatch.setattr(helse, "MODELL_ID", "test/nemotron")
-    asr = helse.system_info()["asr"]
-    assert asr["batch_modell"] == asr["sanntid_modell"] == "test/nemotron"
-    assert asr["lokal_motor"] == "nemotron"
-
-
 def test_subword_timestamps_group_words_without_losing_text():
     tokens = [{"token": " Hei", "start": .1, "end": .18},
               {"token": " ver", "start": .3, "end": .38},
@@ -120,34 +109,3 @@ def test_live_nemotron_preserves_speaker_prototypes(monkeypatch):
     assert result["tekst"] == "Hei. Ja."
     assert [s["taler"] for s in result["segmenter"]] == ["SPEAKER_00", "SPEAKER_01"]
     assert prototypes is updated
-
-
-@pytest.mark.asyncio
-async def test_live_inference_error_is_reported_without_hanging(monkeypatch):
-    from frontend.routes import sanntid as routes
-
-    class Socket:
-        def __init__(self):
-            self.messages = iter([{"bytes": np.ones(2 * 16000, dtype="<f4").tobytes()},
-                                  {"text": '{"type":"stopp"}'}])
-            self.sent = []
-
-        async def receive(self):
-            return next(self.messages)
-
-        async def send_json(self, message):
-            self.sent.append(message)
-
-        async def close(self):
-            self.closed = True
-
-    def fail(*args):
-        raise RuntimeError("decode failed")
-
-    monkeypatch.setattr(routes, "hent_sanntidsmodell", lambda: None)
-    monkeypatch.setattr(routes, "transkriber_pcm", fail)
-    socket = Socket()
-    await asyncio.wait_for(routes._sanntid_lokal(socket), timeout=2)
-    assert socket.closed
-    assert socket.sent[0]["type"] == "feil"
-    assert "decode failed" in socket.sent[0]["melding"]

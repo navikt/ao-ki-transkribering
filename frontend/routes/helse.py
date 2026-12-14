@@ -1,16 +1,13 @@
 import httpx
 from fastapi import APIRouter, Response
 
-from shared.core.runtime import arbeider_klar, job_store, lokal_arbeider_aktiv
+from shared.core.runtime import job_store
 from shared.core.settings import (
     AI_PROXY_URL,
     LLM_BACKEND,
     LLM_MODELL,
-    LOKAL_ASR_BACKEND,
-    MODELL_ID,
     OLLAMA_URL,
     REMOTE_DIARIZATION_MODEL,
-    TRANSKRIPSJON_BACKEND,
     TRANSKRIPSJON_MODELL,
     TRANSKRIPSJON_SERVICE_URL,
 )
@@ -18,7 +15,6 @@ from shared.services.llm_proxy_client import LlmStatus, hent_status as hent_llm_
 from shared.services.model_selection import transcription_models, summary_models
 from worker.transkribering.konstanter import STILLHET_TERSKEL_S, MAKS_BUFFER_S, ENERGI_TERSKEL
 from worker.transkribering.diarisering import _ECAPA_KILDE, _VINDU_S, _RATE
-from worker.transkribering.sanntid import _CT2_MODELL_STI
 
 router = APIRouter()
 
@@ -49,58 +45,28 @@ def is_alive():
 
 @router.get("/isReady", include_in_schema=False)
 def is_ready():
-    """API is ready when job storage is reachable and any local worker is ready."""
+    """The API is ready when job storage is reachable."""
     job_store.work_dir.mkdir(parents=True, exist_ok=True)
-    if TRANSKRIPSJON_BACKEND == "remote":
-        return {
-            "status": "ok",
-            "transkripsjon_backend": "remote",
-            "transkripsjon_service_url": TRANSKRIPSJON_SERVICE_URL,
-        }
-    if lokal_arbeider_aktiv and not arbeider_klar.is_set():
-        return Response(
-            content='{"status":"laster modell"}',
-            status_code=503,
-            media_type="application/json",
-        )
-    return {"status": "ok"}
-
-
-@router.get("/worker/isReady", include_in_schema=False)
-def worker_is_ready():
-    """Local model worker readiness. Useful until the worker moves out of process."""
-    if TRANSKRIPSJON_BACKEND == "remote":
-        return {
-            "status": "ekstern arbeider",
-            "transkripsjon_service_url": TRANSKRIPSJON_SERVICE_URL,
-        }
-    if not lokal_arbeider_aktiv:
-        return {"status": "ekstern arbeider"}
-    if not arbeider_klar.is_set():
-        return Response(
-            content='{"status":"laster modell"}',
-            status_code=503,
-            media_type="application/json",
-        )
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "transkripsjon_backend": "remote",
+        "transkripsjon_service_url": TRANSKRIPSJON_SERVICE_URL,
+    }
 
 
 @router.get("/api/system/info")
 def system_info():
     """Teknisk konfigurasjon for visning i UI."""
-    sanntid_modell = TRANSKRIPSJON_MODELL if TRANSKRIPSJON_BACKEND == "remote" else (
-        MODELL_ID if LOKAL_ASR_BACKEND == "nemotron" else _CT2_MODELL_STI
-    )
     return {
         "asr": {
-            "batch_modell": MODELL_ID,
+            "batch_modell": TRANSKRIPSJON_MODELL,
             "transkripsjon_modell": TRANSKRIPSJON_MODELL,
-            "sanntid_modell": sanntid_modell,
-            "backend": TRANSKRIPSJON_BACKEND,
-            "lokal_motor": LOKAL_ASR_BACKEND if TRANSKRIPSJON_BACKEND == "local" else None,
+            "sanntid_modell": TRANSKRIPSJON_MODELL,
+            "backend": "remote",
+            "lokal_motor": None,
         },
         "diarisering": {
-            "modell": REMOTE_DIARIZATION_MODEL if TRANSKRIPSJON_BACKEND == "remote" else _ECAPA_KILDE,
+            "modell": REMOTE_DIARIZATION_MODEL,
             "vindu_s": _VINDU_S,
             "rate": _RATE,
         },
@@ -124,9 +90,9 @@ async def system_status():
         "api": {"status": "ok"},
         "transcription": {
             "status": "ok",
-            "backend": TRANSKRIPSJON_BACKEND,
+            "backend": "remote",
             "model": TRANSKRIPSJON_MODELL,
-            "selectable_models": transcription_models(TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL),
+            "selectable_models": transcription_models(TRANSKRIPSJON_MODELL),
         },
         "llm": {
             "status": "unknown",
@@ -145,12 +111,7 @@ async def system_status():
     except Exception:
         status["api"] = {"status": "unavailable", "message": "Jobblageret kan ikke skrives til"}
 
-    if TRANSKRIPSJON_BACKEND == "local":
-        if lokal_arbeider_aktiv and not arbeider_klar.is_set():
-            status["transcription"]["status"] = "starting"
-            status["transcription"]["message"] = "Lokal transkripsjonsmodell starter"
-    else:
-        status["transcription"]["service_url"] = TRANSKRIPSJON_SERVICE_URL
+    status["transcription"]["service_url"] = TRANSKRIPSJON_SERVICE_URL
 
     llm_status: LlmStatus | None = None
     model_error: Exception | None = None
@@ -163,9 +124,8 @@ async def system_status():
         model_status, message = _model_api_error(model_error)
         status["llm"]["status"] = model_status
         status["llm"]["message"] = message
-        if TRANSKRIPSJON_BACKEND == "remote":
-            status["transcription"]["status"] = model_status
-            status["transcription"]["message"] = message
+        status["transcription"]["status"] = model_status
+        status["transcription"]["message"] = message
     else:
         modeller = [modell.id for modell in llm_status.modeller] if llm_status else []
         status["llm"]["available_models"] = modeller
@@ -177,18 +137,17 @@ async def system_status():
             status["llm"]["status"] = "missing_model"
             status["llm"]["message"] = f"Konfigurert LLM-modell mangler: {LLM_MODELL}"
 
-        if TRANSKRIPSJON_BACKEND == "remote" and not _har_modell(llm_status, TRANSKRIPSJON_MODELL):
+        if not _har_modell(llm_status, TRANSKRIPSJON_MODELL):
             status["transcription"]["status"] = "missing_model"
             status["transcription"]["message"] = (
                 f"Konfigurert transkripsjonsmodell mangler: {TRANSKRIPSJON_MODELL}"
             )
 
-    if TRANSKRIPSJON_BACKEND == "remote":
-        if REMOTE_DIARIZATION_MODEL:
-            status["diarization"]["model"] = REMOTE_DIARIZATION_MODEL
-            status["diarization"]["status"] = status["transcription"]["status"]
-        else:
-            status["diarization"]["status"] = "degraded"
-            status["diarization"]["message"] = "Ekstern transkripsjon kan ha begrenset talerskille"
+    if REMOTE_DIARIZATION_MODEL:
+        status["diarization"]["model"] = REMOTE_DIARIZATION_MODEL
+        status["diarization"]["status"] = status["transcription"]["status"]
+    else:
+        status["diarization"]["status"] = "degraded"
+        status["diarization"]["message"] = "Ekstern transkripsjon kan ha begrenset talerskille"
 
     return status

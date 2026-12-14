@@ -22,7 +22,7 @@ spec:
     max: 1
 
   # The API pod carries faster-whisper for real-time WebSocket transcription.
-  # Batch transcription is delegated to the GPU cluster (TRANSKRIPSJON_BACKEND=remote).
+  # Batch transcription is delegated to the GPU cluster.
   resources:
     requests:
       cpu: 200m
@@ -88,10 +88,6 @@ spec:
       value: "true"
     - name: JOB_RETENTION_SECONDS
       value: "21600"
-    - name: TRANSKRIPSJON_BACKEND
-      value: remote
-    - name: START_LOKAL_WORKER
-      value: "false"
     - name: LLM_BACKEND
       value: openai
     - name: AI_PROXY_URL

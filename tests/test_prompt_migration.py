@@ -12,7 +12,7 @@ from shared.services.llm_proxy_client import LlmForesporsel
 from worker.prompts.versions import load_definition, load_texts
 from worker.prompts import versions
 
-DEFINITIONS = Path(__file__).parents[1] / "worker/prompts/versions"
+DEFINITIONS = Path(__file__).parents[1] / "prompts"
 RELEASE = tomllib.loads((Path(__file__).with_name("prompt_migration_snapshot.toml")).read_text())
 SNAPSHOT = RELEASE["sha256"]
 
@@ -47,7 +47,7 @@ def test_only_current_prompts_are_versioned_scenarios():
     assert REFERAT_SCENARIER["egendefinert"].profile is None
 
 
-@pytest.mark.parametrize("path", sorted((Path(__file__).parents[1] / "worker/prompts/versions").glob("*.toml")))
+@pytest.mark.parametrize("path", sorted((Path(__file__).parents[1] / "prompts").glob("*.toml")))
 def test_every_prompt_definition_loads_and_is_read_only(path):
     definition = load_definition(path.stem)
     assert definition["id"] == path.stem
@@ -77,6 +77,6 @@ def test_prompt_loader_rejects_malformed_definitions(monkeypatch, tmp_path, body
     name = "invalid_migration_test"
     (tmp_path / (name + ".toml")).write_text(
         f'id = "{name}"\ntitle = "Test"\nversion = "0.1"\nmode = "test"\n' + body)
-    monkeypatch.setattr(versions, "__file__", str(tmp_path / "__init__.py"))
+    monkeypatch.setattr(versions, "DEFINITIONS", tmp_path)
     with pytest.raises(ValueError):
         load_definition(name)

@@ -11,7 +11,6 @@ from shared.diagnostics import event, failure
 from shared.services.jobs import JobStore
 from shared.metrics import metrics
 from shared.services.llm_observability import track as track_llm
-from frontend.summary_workflow import run as run_summary_workflow
 
 
 class SummaryJobs:
@@ -105,7 +104,7 @@ class SummaryJobs:
                     self.store.update_path(path, {"trace_id": span.trace_id if span else None})
                     self.store.update_path(path, {"status": "genererer", "melding": "Genererer …"})
                     event("llm.job_started", job_id=key)
-                    async with aclosing(run_summary_workflow(generate)) as results:
+                    async with aclosing(generate()) as results:
                         async for result in results:
                             if result["type"] == "progress":
                                 self.store.update_path(path, {"melding": result["melding"]})

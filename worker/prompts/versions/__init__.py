@@ -8,12 +8,16 @@ from types import MappingProxyType
 import tomllib
 
 
+# Language-neutral data shared with the API, so it lives outside the Python packages.
+DEFINITIONS = Path(__file__).resolve().parents[3] / "prompts"
+
+
 @lru_cache(maxsize=None)
 def load_definition(name):
     """Load only named, packaged versions; malformed definitions fail at startup."""
     if not isinstance(name, str) or not name.isidentifier():
         raise ValueError("Invalid prompt definition name")
-    path = Path(__file__).parent / (name + ".toml")
+    path = DEFINITIONS / (name + ".toml")
     with path.open("rb") as source:
         data = tomllib.load(source)
     for key in ("id", "title", "version", "mode"):

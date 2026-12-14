@@ -20,6 +20,7 @@ nohup.out
 !docs/benchmarks/2026-10-14/*.json
 !observability/*.json
 !web/*.json
+!contract/*.json
 .env
 .env.*
 !.env.example
@@ -37,3 +38,4 @@ meetingtest
 !tools/referat-editor/package.json
 !tools/referat-editor/package-lock.json
 tools/referat-editor/node_modules/
+!tests/golden/*.json

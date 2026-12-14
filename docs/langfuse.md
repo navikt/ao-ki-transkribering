@@ -66,26 +66,15 @@ survival after restart does not establish tested backups or high availability.
 
 ## Summary Workflow
 
-Summary jobs now run through an in-process LangGraph workflow:
+Summary jobs run the generation engine directly, in process. The engine owns prompt
+selection, context handling, model calls, reviews and bounded repair. Progress events
+update the job record, and the first `ferdig` event completes the job. A job that ends
+without a result fails. Cancellation closes the running engine.
 
-```text
-prepare -> generate -> finish
-```
-
-The existing prompt selection, context handling, model calls, reviews and bounded
-repair logic still run inside the generation engine. This first migration changes
-orchestration, not summary wording, repair limits or model quality. Progress,
-streaming tokens, final warnings and the first completed result retain their
-existing contract. Cancellation closes the running engine.
-
-There is no graph checkpointer, database, separate server, agent loop or new login.
-Graph state, including generated text, exists only in memory for the job. Existing
-job-store retention remains separate. LangGraph brings `langchain-core` and
-LangSmith SDK dependencies, but no LangChain agent or LangSmith service is used.
-External LangSmith tracing is explicitly disabled around execution even if ambient
-tracing environment variables are set. Do not add default Langfuse/LangChain
-callbacks: those can capture graph state and meeting content. Our isolated,
-metadata-only Langfuse exporter remains the only intended trace destination.
+Generated text exists only in memory and in the job store, whose retention is
+configured separately. There is no LangGraph or LangSmith dependency. Do not add
+default Langfuse or LangChain callbacks: they can capture meeting content. Our
+isolated, metadata-only Langfuse exporter remains the only intended trace destination.
 
 ## Retention Safeguards
 

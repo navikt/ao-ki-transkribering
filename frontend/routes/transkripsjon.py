@@ -5,8 +5,8 @@ from pathlib import Path
 import httpx
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, UploadFile
 
-from shared.core.runtime import job_store, jobbkø
-from shared.core.settings import MODELL_ID, TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL
+from shared.core.runtime import job_store
+from shared.core.settings import TRANSKRIPSJON_MODELL
 from shared.diagnostics import event, failure, recording_id
 from shared.services.transkripsjon_client import transkriber_remote
 from shared.services.model_selection import resolve_model, transcription_models
@@ -54,7 +54,7 @@ async def start_transkribering(
     n_talere: 0 = auto-deteksjon, 2/3/4 = eksakt antall talere.
     """
     try:
-        selected_model = resolve_model(modell, transcription_models(TRANSKRIPSJON_BACKEND, TRANSKRIPSJON_MODELL))
+        selected_model = resolve_model(modell, transcription_models(TRANSKRIPSJON_MODELL))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     suffix = Path(lydfil.filename or "opptak.webm").suffix or ".webm"
@@ -66,16 +66,13 @@ async def start_transkribering(
 
     job_store.write_queued(paths.result_path)
     event("upload.received", job_id=paths.job_id, bytes=paths.audio_path.stat().st_size)
-    if TRANSKRIPSJON_BACKEND == "remote":
-        background_tasks.add_task(
-            _kjor_remote_transkribering,
-            paths.audio_path,
-            paths.result_path,
-            n_talere,
-            selected_model,
-        )
-    else:
-        jobbkø.put((paths.job_id, str(paths.audio_path), str(paths.result_path), n_talere))
+    background_tasks.add_task(
+        _kjor_remote_transkribering,
+        paths.audio_path,
+        paths.result_path,
+        n_talere,
+        selected_model,
+    )
 
     return {"jobb_id": paths.job_id}
 
@@ -134,7 +131,7 @@ async def sjekk_status(jobb_id: str):
     if data["status"] == "transkriberer":
         start_tid = data.get("start_tid")
         lyd_s = data.get("lyd_varighet_s")
-        modell_id = data.get("modell_id", MODELL_ID)
+        modell_id = data.get("modell_id", TRANSKRIPSJON_MODELL)
         enhet = data.get("enhet", "cpu")
         fase = data.get("fase", "transkriberer")
 

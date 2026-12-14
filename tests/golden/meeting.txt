@@ -1,0 +1,7 @@
+Vegard: Velkommen til statusmøtet for pilotprosjektet. Vi skal gå gjennom juridisk avklaring, ledernotatet og kostnader.
+Marte: Juridisk avklaring er fortsatt uavklart. Ingen test med ekte data er godkjent før personvernvurderingen er ferdig.
+Vegard: Kan vi teste uten personvernvurderingen hvis vi bruker syntetiske data?
+Marte: Ja, syntetiske data går fint. Dette må dokumenteres i notatet.
+Gro: Jeg lager utkastet til ledernotatet. Ingen frist er satt ennå.
+Roman: Kostnadene er foreløpige estimater. Vi vet ikke driftskostnaden før etter pilotperioden.
+Vegard: Da avtaler vi at vi møtes igjen om to uker og tar kostnadene da.
