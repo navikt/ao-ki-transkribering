@@ -252,15 +252,15 @@ function WorkspaceView() {
                   </label>
                   </>)}
                 </div>
-                <div className="juridisk-kort">
+                {(view === "advanced" || !consent) && <div className="juridisk-kort">
                   <label className="checkbox-label juridisk-kontroll">
                     <input type="checkbox" className="checkbox-input" checked={consent}
                       onChange={event => setConsent(event.target.checked)} />
                     <span>Jeg bekrefter at opptak og transkripsjon er avklart med deltakerne, og at opplysningene kan behandles til dette formålet.</span>
                   </label>
-                </div>
+                </div>}
 
-                {source === "batch" ? (
+                {view === "simple" && !consent ? null : source === "batch" ? (
                   <div>
                     <h2 className="seksjon-tittel">Velg lydfil</h2>
                     <div className="opplast-rad">
