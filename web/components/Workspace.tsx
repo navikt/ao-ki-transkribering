@@ -101,6 +101,15 @@ function WorkspaceView() {
     setSource(next);
   };
 
+  // Enkel is microphone-only; keep an active recording or upload untouched.
+  const switchView = (next: View) => {
+    if (next === "simple" && source !== "sanntid") {
+      if (fileRecording || batch.progress) return;
+      setSource("sanntid");
+    }
+    setView(next);
+  };
+
   // ---- Batch: MediaRecorder capture ----
   const startFileRecording = async () => {
     try {
@@ -191,7 +200,7 @@ function WorkspaceView() {
         <div className="app-header-innhold">
           <div className="app-header-tekst"><h1>Transkriberit</h1></div>
           <div className="view-switch" role="group" aria-label="Visning">
-            <button type="button" aria-pressed={view === "simple"} onClick={() => setView("simple")}>Enkel</button>
+            <button type="button" aria-pressed={view === "simple"} onClick={() => switchView("simple")}>Enkel</button>
             <button type="button" aria-pressed={view === "advanced"} onClick={() => setView("advanced")}>Avansert</button>
           </div>
           {feedbackConfig.enabled && (
@@ -223,10 +232,7 @@ function WorkspaceView() {
               )}
               <div className="mote-toolbar">
                 <div className="mote-oppsett">
-                  {view === "simple" && (
-                    <ModelSelect id="transkripsjon-modell" label="Transkripsjonsmodell" state={sys.transcriptionModels}
-                      value={sys.transcriptionModel} onChange={sys.setTranscriptionModel} />
-                  )}
+                  {view === "advanced" && (<>
                   <label className="scenario-velger">
                     <span>Lydkilde</span>
                     <select value={source} disabled={live.active || fileRecording !== null}
@@ -244,6 +250,7 @@ function WorkspaceView() {
                       <option value="4">4</option>
                     </select>
                   </label>
+                  </>)}
                 </div>
                 <div className="juridisk-kort">
                   <label className="checkbox-label juridisk-kontroll">
@@ -355,18 +362,14 @@ function WorkspaceView() {
 
             <div className="referat-kolonne">
               <div className="referat-oppsett">
-                {view === "simple" && (
-                  <ModelSelect id="referat-modell" label="Referatmodell" state={sys.summaryModels}
-                    value={sys.summaryModel} onChange={sys.setSummaryModel} disabled={summary.busy} />
-                )}
-                <label className="scenario-velger">
+                {view === "advanced" && (<label className="scenario-velger">
                   <span>Tekstmal</span>
                   <select value={summary.scenario} disabled={summary.busy} onChange={event => summary.setScenario(event.target.value)}>
                     {summary.scenarios.map(item => (
                       <option key={item.id} value={item.id} title={item.beskrivelse || ""}>{item.tittel || summary.scenarioTitle(item.id)}</option>
                     ))}
                   </select>
-                </label>
+                </label>)}
                 {view === "simple" && customInstructions}
                 <button className={"knapp knapp-sekundær knapp-xs" + (llmOk ? "" : " knapp-utilgjengelig")}
                   data-usage-action="generate_summary" disabled={llmDisabled} title={llmTitle} onClick={generate}>Generer</button>
