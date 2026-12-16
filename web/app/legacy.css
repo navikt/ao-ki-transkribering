@@ -178,6 +178,11 @@ h1 {
 .app-main-hoyre { grid-template-columns: minmax(0, 1fr); }
 .referat-kolonne { border-left: 0; padding-left: 0; }
 body[data-view="simple"] .app-main { max-width: 1150px; }
+/* Enkel has no setup column: consent and recording share one centered column. */
+body[data-view="simple"] .mote-toolbar { grid-template-columns: minmax(0, 40rem); justify-content: center; }
+body[data-view="simple"] .mote-toolbar .mote-oppsett { display: none; }
+body[data-view="simple"] .mote-toolbar .juridisk-kort { padding: 0; border-right: 0; }
+body[data-view="simple"] .mote-toolbar .opptaks-rad { justify-content: center; }
 body[data-view="simple"] .referat-kolonne { grid-row: 1; }
 body[data-view="simple"] .referat-kolonne .tomtilstand { min-height: 160px; }
 body[data-view="advanced"] .app-main-hoyre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
