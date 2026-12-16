@@ -178,6 +178,11 @@ h1 {
 .app-main-hoyre { grid-template-columns: minmax(0, 1fr); }
 .referat-kolonne { border-left: 0; padding-left: 0; }
 body[data-view="simple"] .app-main { max-width: 1150px; }
+body[data-view="simple"] .app-header-innhold { max-width: calc(1150px - 3rem); }
+@media (min-width: 900px) {
+  .app-header-innhold { position: relative; min-height: 40px; }
+  .app-header-tekst { position: absolute; left: 50%; transform: translateX(-50%); }
+}
 body[data-view="simple"] .referat-kolonne { grid-row: 1; }
 body[data-view="simple"] .referat-kolonne .tomtilstand { min-height: 160px; }
 body[data-view="advanced"] .app-main-hoyre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
