@@ -31,6 +31,8 @@ dependencies {
     implementation("io.micrometer:micrometer-registry-prometheus")
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
+    implementation("tools.jackson.dataformat:jackson-dataformat-toml")
+    implementation("com.google.auth:google-auth-library-oauth2-http:1.61.0")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
@@ -39,6 +41,14 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+// The prompts are shared with the Python worker, so they live outside api/ and are packaged here.
+tasks.processResources {
+    from(rootProject.file("../prompts")) {
+        into("prompts")
+        include("*.toml")
+    }
 }
 
 tasks.bootJar {

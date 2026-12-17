@@ -3,3 +3,5 @@
 test_health_probes_are_public
 test_config_lists_models_the_ui_can_choose
 test_unknown_batch_job_is_404
+test_system_status_has_the_sections_the_ui_reads
+test_prompt_catalogue_for_the_advanced_view

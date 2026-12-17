@@ -1,0 +1,6 @@
+*
+!api/
+!prompts/
+api/build/
+api/.gradle/
+api/.kotlin/
