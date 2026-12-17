@@ -39,3 +39,8 @@ meetingtest
 !tools/referat-editor/package-lock.json
 tools/referat-editor/node_modules/
 !tests/golden/*.json
+
+# Kotlin API
+api/build/
+api/.gradle/
+api/.kotlin/

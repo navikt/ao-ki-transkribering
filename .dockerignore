@@ -26,6 +26,7 @@ observability/
 tests/
 .github/
 .nais/
+api/
 
 *.wav
 *.mp3

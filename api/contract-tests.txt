@@ -1,0 +1,5 @@
+# Contract tests (tests/contract/test_web_calls.py) the Kotlin API must pass.
+# Add a test here when its endpoints are ported; scripts/contract-kotlin.sh runs exactly this list.
+test_health_probes_are_public
+test_config_lists_models_the_ui_can_choose
+test_unknown_batch_job_is_404

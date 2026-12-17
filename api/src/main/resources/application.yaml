@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: ao-ki-transkribering-api
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+# Prometheus on a separate port, like the Python API, so /metrics is never part of the public API.
+management:
+  server:
+    port: ${METRICS_PORT:9091}
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: prometheus
+      path-mapping:
+        prometheus: metrics

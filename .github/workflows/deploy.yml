@@ -70,6 +70,32 @@ jobs:
           dockerfile: web/Dockerfile
           image_suffix: -web
 
+  test-api:
+    name: Test Kotlin API
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: api/*.gradle.kts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements/api.txt
+      - name: Unit tests
+        working-directory: api
+        run: ./gradlew test --no-daemon
+      - name: Contract tests against the Kotlin API
+        run: |
+          pip install -q -r requirements/api.txt pytest pytest-asyncio
+          PYTHON=python scripts/contract-kotlin.sh
+
   deploy-dev:
     name: Deploy to dev
     needs: [build-frontend, build-web]
