@@ -8,8 +8,19 @@
 Vi skriver API-et om fra Python/FastAPI (`frontend/` og `shared/`) til
 Kotlin/Spring Boot i `api/`. Vi flytter én rutegruppe om gangen. Hver gruppe
 skal oppføre seg likt i begge implementasjonene, målt med de samme
-kontrakttestene. Python-API-et slettes først når alle rutene er flyttet og
-nettleserens proxy i `web/` peker på Kotlin-API-et.
+kontrakttestene. Kotlin-API-et deployes først når alle rutene `web/` bruker er
+flyttet. Python-API-et slettes når nettleserens proxy i `web/` peker på
+Kotlin-API-et.
+
+Vi flytter bare rutene `web/` kaller. Disse rutene flyttes ikke, og forsvinner
+når Python-API-et slettes:
+
+- WebSocket-et `/api/ws/sanntid`. `web/` laster opp opptak i biter.
+- De fire SSE-rutene som slutter på `/stream`. `web/` bruker LLM-jobber.
+- De synkrone `POST /api/referat`, `POST /api/sammendrag` og
+  `POST /api/llm/handlinger/{handling_id}`.
+- `GET /api/llm/status` og `GET /api/system/info`. `web/` bruker
+  `GET /api/system/status`.
 
 ML-workeren i `worker/` og modell-API-et fortsetter i Python. Endringen gjelder
 bare API-laget mellom nettleseren og modellene.
@@ -72,12 +83,13 @@ OpenTelemetry-SDK-en for Java til Langfuse sitt OTLP-endpoint
    feilformat. Ferdig.
 2. Systemstatus og promptkatalogen. Ferdig.
 3. Batchtranskripsjon og jobblageret.
-4. LLM-jobber og strømming med SSE.
+4. LLM-jobber.
 5. Sammendragsmotoren, kontrollert mot `tests/golden/`.
-6. Opptak over WebSocket og opplasting i biter.
-7. Tilbakemeldinger.
-8. Sporing i Langfuse, Nais-manifest og deploy. Proxyen i `web/` flyttes over
-   én rutegruppe om gangen. Til slutt sletter vi `frontend/`.
+6. Opptak lastet opp i biter.
+7. Tilbakemeldinger, diagnostikk og passordbeskyttelsen.
+8. Sporing i Langfuse og Nais-manifest.
+9. Deploy til dev, røyktest og nettlesertester. Deretter flyttes proxyen i
+   `web/` over, og vi sletter `frontend/`.
 
 `api/contract-tests.txt` lister kontrakttestene Kotlin-API-et må bestå.
 `scripts/contract-kotlin.sh` bygger jar-filen, starter den mot et falskt
@@ -100,7 +112,7 @@ modell-API og kjører disse testene. CI kjører det samme.
 - Imaget for Kotlin-API-et bygges fra rotmappen i repoet
   (`docker build -f api/Dockerfile .`), fordi promptene ligger utenfor `api/`.
 - Rollback i overgangsperioden betyr å peke proxyen i `web/` tilbake på
-  Python-API-et for den aktuelle rutegruppen.
+  Python-API-et.
 - Sammendragene skal ikke endre seg. De gyldne testene må bestå før
   sammendragsmotoren tas i bruk.
 

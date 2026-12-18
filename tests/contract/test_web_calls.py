@@ -1,21 +1,9 @@
-import json
 import time
 from uuid import uuid4
 
 import numpy as np
-import pytest
 
 from tests.contract.conftest import SEGMENT
-
-
-def sse_events(response):
-    assert response.headers["content-type"].startswith("text/event-stream")
-    events = []
-    for block in response.text.split("\n\n"):
-        for line in block.splitlines():
-            if line.startswith("data: "):
-                events.append(json.loads(line[6:]))
-    return events
 
 
 def poll(fetch, done, timeout=10):
@@ -104,22 +92,6 @@ def test_llm_job_requires_transcript_and_known_action(api):
     assert api.client.get(f"/api/llm/jobber/{uuid4()}").status_code == 404
 
 
-def test_llm_stream_starts_streams_tokens_and_finishes(api):
-    response = api.client.post("/api/llm/handlinger/avtaler/stream", json={"transkripsjon": "Vi møtes tirsdag."})
-    assert response.headers["cache-control"] == "no-cache"
-    events = sse_events(response)
-    assert events[0]["type"] == "start"
-    assert {"estimert_sek", "modell", "handling"} <= set(events[0])
-    assert [e["type"] for e in events if e["type"] == "token"] == ["token"]
-    assert events[-1]["type"] == "ferdig"
-    assert events[-1]["tekst"] == "Referat."
-    assert events[-1]["handling"] == "avtaler"
-
-
-def test_stream_without_transcript_is_rejected_before_streaming(api):
-    assert api.client.post("/api/referat/stream", json={"transkripsjon": ""}).status_code == 400
-
-
 def test_recording_chunks_are_contiguous_and_retry_safe(api):
     key = str(uuid4())
     audio = np.zeros(32000, dtype="<f4").tobytes()
@@ -146,24 +118,3 @@ def test_recording_close_report_is_accepted_without_a_body_in_response(api):
 
 def test_feedback_is_off_without_a_bucket(api):
     assert api.client.get("/api/feedback/config").json() == {"enabled": False}
-
-
-def test_websocket_sends_session_then_segments_and_closes_after_stop(api):
-    if not api.in_process:
-        pytest.skip("WebSocket contract is exercised in-process only")
-    audio = np.full(32000 * 2, 0.1, dtype="<f4").tobytes()
-    with api.client.websocket_connect("/api/ws/sanntid") as ws:
-        assert ws.receive_json()["type"] == "session"
-        ws.send_bytes(audio)
-        ws.send_text('{"type":"stopp"}')
-        messages = []
-        while True:
-            try:
-                message = ws.receive_json()
-            except Exception:
-                break
-            messages.append(message)
-    segments = [m for m in messages if m["type"] == "segment"]
-    assert segments
-    assert segments[0]["segmenter"][0]["taler"]
-    assert all(m["type"] in {"segment", "heartbeat", "feil"} for m in messages)
