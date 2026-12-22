@@ -150,6 +150,24 @@ jobs:
           RESOURCE: .nais/api-dev.yaml
           VAR: image=${{ needs.build-api.outputs.image }}
 
+  deploy-api-prod:
+    name: Deploy Kotlin API to prod
+    needs: [build-api, deploy-api-dev]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: prod-gcp
+          RESOURCE: .nais/api-prod.yaml
+          VAR: image=${{ needs.build-api.outputs.image }}
+
   deploy-dev:
     name: Deploy to dev
     needs: [build-frontend, build-web]
@@ -176,7 +194,7 @@ jobs:
 
   deploy-prod:
     name: Deploy to prod
-    needs: [build-frontend, build-web, deploy-dev]
+    needs: [build-frontend, build-web, deploy-dev, deploy-api-prod]
     runs-on: ubuntu-latest
     environment: production
     permissions:

@@ -184,7 +184,9 @@ def test_feedback_allowlists_match_manifest_ingresses():
     from pathlib import Path
     import yaml
     for environment in ('dev', 'prod'):
-        api = yaml.safe_load(Path(f'.nais/{environment}.yaml').read_text().replace('{{image}}', 'test-image'))['spec']
         web = yaml.safe_load(Path(f'.nais/web-{environment}.yaml').read_text().replace('{{image}}', 'test-image'))['spec']
-        configured = next(item['value'] for item in api['env'] if item['name'] == 'FEEDBACK_ALLOWED_ORIGINS')
-        assert set(configured.split(',')) == set(web['ingresses'])
+        for manifest in (environment, f'api-{environment}'):
+            api = yaml.safe_load(Path(f'.nais/{manifest}.yaml').read_text().replace('{{image}}', 'test-image'))['spec']
+            configured = {item['name']: item['value'] for item in api['env']}
+            assert set(configured['FEEDBACK_ALLOWED_ORIGINS'].split(',')) == set(web['ingresses'])
+            assert configured['FEEDBACK_BUCKET'] == api['gcp']['buckets'][0]['name']

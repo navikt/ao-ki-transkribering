@@ -85,7 +85,8 @@ also need operational/model failure signals, not HTTP percentages alone.
 
 1. Check both API pods are ready and each generated scrape target uses port 9091.
 2. In Grafana Explore, select the correct environment datasource and query
-   `up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"}`. NAIS uses the
+   `up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"}`, then the same
+   with `app="ao-ki-transkribering-api"` for the Kotlin API. NAIS uses the
    shared scrape job `nais-system/monitoring-apps-tenant`, not the application
    name. Scope targets by namespace and app so another application's healthy
    scrape cannot hide our outage. Confirm the target labels before trusting

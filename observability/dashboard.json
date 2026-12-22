@@ -43,12 +43,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(up{namespace=\"ao-ki-taskforce\",app=\"ao-ki-transkribering\"})",
+          "expr": "sum by (app) (up{namespace=\"ao-ki-taskforce\",app=~\"ao-ki-transkribering|ao-ki-transkribering-api\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "legendFormat": "{{operation}} {{outcome}} {{route}} {{status}} {{container}}",
+          "legendFormat": "{{app}}",
           "instant": true,
           "format": "time_series"
         }

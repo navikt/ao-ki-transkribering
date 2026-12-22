@@ -23,6 +23,20 @@ spec:
             consequence: The API may be unavailable or its metrics listener is not reachable.
             action: Check pod readiness, restarts, metrics port and NAIS scrape targets.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+        - alert: TranskriberitKotlinApiMetricsUnavailable
+          expr: |
+            absent(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering-api"})
+            or max(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering-api"}) == 0
+          for: 5m
+          labels:
+            namespace: ao-ki-taskforce
+            app: ao-ki-transkribering-api
+            severity: critical
+          annotations:
+            summary: The Kotlin API has no healthy metrics target
+            consequence: The API may be unavailable or its metrics listener is not reachable.
+            action: Check pod readiness, restarts, metrics port and NAIS scrape targets.
+            runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
         - alert: TranskriberitServerErrors
           expr: |
             (

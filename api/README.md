@@ -66,7 +66,9 @@ Python API.
 
 ## Deploy
 
-`.nais/api-dev.yaml` deploys the API as `ao-ki-transkribering-api` in dev, beside the Python API, with its own
-feedback bucket. The `deploy-api-dev` job in `.github/workflows/deploy.yml` deploys it after the unit and
-contract tests pass. Before it can call the model API, add its service account to
+`.nais/api-dev.yaml` and `.nais/api-prod.yaml` deploy the API as `ao-ki-transkribering-api`, beside the Python
+API, with its own feedback bucket. In `.github/workflows/deploy.yml`, `deploy-api-dev` runs after the unit and
+contract tests pass, and `deploy-api-prod` follows it. `BACKEND_URL` and `BACKEND_TOKEN_TARGET` in
+`.nais/web-*.yaml` choose which API `web/` uses. Before the API can call the model API in a cluster, add its
+service account there to
 `nais_invoker_service_accounts` in `terraform/gke/security.tf`.

@@ -1,0 +1,118 @@
+apiVersion: nais.io/v1alpha1
+kind: Application
+metadata:
+  name: ao-ki-transkribering-api
+  namespace: ao-ki-taskforce
+  labels:
+    team: ao-ki-taskforce
+spec:
+  image: {{image}}
+  port: 8080
+  prometheus:
+    enabled: true
+    path: /metrics
+    port: "9091"
+
+  # The Kotlin API (api/, ADR 0007) runs beside the Python API until web/ proxies to it.
+  # No ingress: only the web app calls it, in-cluster.
+
+  # Summary jobs, batch jobs and recording sessions are kept in memory.
+  replicas:
+    min: 1
+    max: 1
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 1Gi   # No CPU limits — Nav convention
+
+  liveness:
+    path: /isAlive
+    initialDelay: 10
+  startup:
+    path: /isAlive
+    initialDelay: 5
+    failureThreshold: 30
+  readiness:
+    path: /isReady
+    initialDelay: 5
+    failureThreshold: 10
+
+  azure:
+    application:
+      enabled: true
+      allowAllUsers: true
+
+  accessPolicy:
+    inbound:
+      rules:
+        - application: ao-ki-transkribering-web
+    outbound:
+      external:
+        - host: storage.googleapis.com
+        - host: litellm-ohuqkjyjvq-ez.a.run.app
+        - host: ao-ki-langfuse.intern.nav.no
+
+  envFrom:
+    - secret: ao-ki-transkribering-secrets
+    - secret: ao-ki-pilot-access
+    - secret: ao-ki-model-api
+    - secret: ao-ki-langfuse-client
+
+  # A bucket belongs to one Nais app, so the Kotlin API has its own until it replaces the Python API.
+  gcp:
+    buckets:
+      - name: ao-ki-transkribering-api-feedback-prod
+        publicAccessPrevention: true
+        lifecycleCondition:
+          age: 30
+
+  env:
+    - name: FEEDBACK_ALLOWED_ORIGINS
+      value: "https://ao-ki-transkribering.intern.nav.no,https://ao-ki-transkribering.ansatt.nav.no"
+    - name: FEEDBACK_BUCKET
+      value: "ao-ki-transkribering-api-feedback-prod"
+    - name: LANGFUSE_ENABLED
+      value: "true"
+    - name: LANGFUSE_BASE_URL
+      value: "https://ao-ki-langfuse.intern.nav.no"
+    - name: LANGFUSE_ENVIRONMENT
+      value: "prod"
+    - name: METRICS_PORT
+      value: "9091"
+    - name: AUTH_REQUIRED
+      value: "true"
+    # Pilot credentials come from the NAIS-managed ao-ki-pilot-access secret.
+    - name: ACCESS_PASSWORD_REQUIRED
+      value: "true"
+    - name: MODEL_API_IAM_AUTH
+      value: "true"
+    - name: JOB_RETENTION_SECONDS
+      value: "21600"
+    - name: LLM_BACKEND
+      value: openai
+    - name: AI_PROXY_URL
+      value: "https://litellm-ohuqkjyjvq-ez.a.run.app"
+    - name: TRANSKRIPSJON_SERVICE_URL
+      value: "https://litellm-ohuqkjyjvq-ez.a.run.app"
+    - name: TRANSKRIPSJON_API_PATH
+      value: "/v1/audio/transcriptions"
+    - name: TRANSKRIPSJON_MODELL
+      value: "nordlyd-qwen06b-preview"
+    - name: REMOTE_DIARIZATION_MODEL
+      value: "nvidia/Nemotron-3-Diarization"
+    - name: LLM_MODELL
+      value: "borealis-12b"
+    - name: LLM_MAX_TOKENS
+      value: "1024"
+    - name: LLM_CONTEXT_TOKENS
+      value: "32768"
+
+  observability:
+    autoInstrumentation:
+      enabled: false
+    logging:
+      destinations:
+        - id: loki

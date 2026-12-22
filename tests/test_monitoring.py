@@ -273,15 +273,18 @@ def test_dashboard_and_deploy_workflow_are_consistent():
 
 
 def test_scrape_availability_uses_app_label_not_the_shared_nais_job():
-    selector = 'up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"}'
     dashboard = json.loads((ROOT / "observability/dashboard.json").read_text())
     panel = next(panel for panel in dashboard["panels"] if panel["title"] == "Metrics Targets")
-    assert panel["targets"][0]["expr"] == f"sum({selector})"
+    assert panel["targets"][0]["expr"] == (
+        'sum by (app) (up{namespace="ao-ki-taskforce",app=~"ao-ki-transkribering|ao-ki-transkribering-api"})')
     rules = yaml.safe_load((ROOT / ".nais/alerts.yaml").read_text())["spec"]["groups"][0]["rules"]
-    availability = next(rule for rule in rules if rule["alert"] == "TranskriberitMetricsUnavailable")
-    assert availability["expr"].strip() == f"absent({selector})\nor max({selector}) == 0"
-    # The job is shared by unrelated apps; filtering by job alone would hide our outage.
-    assert 'job=' not in availability["expr"]
+    # One alert per API: a combined selector would let a healthy API hide the other one's outage.
+    for alert, app in (("TranskriberitMetricsUnavailable", "ao-ki-transkribering"),
+                       ("TranskriberitKotlinApiMetricsUnavailable", "ao-ki-transkribering-api")):
+        selector = f'up{{namespace="ao-ki-taskforce",app="{app}"}}'
+        availability = next(rule for rule in rules if rule["alert"] == alert)
+        # The job is shared by unrelated apps; filtering by job alone would hide our outage.
+        assert availability["expr"].strip() == f"absent({selector})\nor max({selector}) == 0"
 
 
 async def test_real_speech_retry_path_counts_once_and_preserves_privacy(telemetry, monkeypatch, caplog):
