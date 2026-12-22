@@ -45,4 +45,3 @@ These are not in the OpenAPI spec and are excluded from the HTTP metrics route l
 - `POST /api/diagnostics/usage`, `/recording-close`, `/recording-capture` return `204` and only log metadata.
 - `GET /api/feedback/config` returns `{"enabled": bool}`.
 - `PUT /api/feedback/{submission_id}` takes `{rating 1-5, category, comment (max 4000), job_id?}`. The `Origin` header must be in the allowlist. A different body for the same id returns `409`. Feedback never contains transcripts, summaries or audio.
-

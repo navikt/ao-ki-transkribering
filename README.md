@@ -279,7 +279,7 @@ LLM_MODELL=borealis-12b \
 ./gradlew bootRun
 ```
 
-Uten `TRANSKRIPSJON_SERVICE_URL` sendes også lyden til `AI_PROXY_URL`. 
+Uten `TRANSKRIPSJON_SERVICE_URL` sendes også lyden til `AI_PROXY_URL`.
 `LLM_MODELL` er foretrukket modellvariabel. `OLLAMA_MODELL` støttes fortsatt som bakoverkompatibelt alias i Ollama-modus.
 
 ### Valgfrie miljøvariabler
