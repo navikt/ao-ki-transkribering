@@ -1,7 +1,7 @@
 # ADR 0007: API-et flyttes fra Python/FastAPI til Kotlin/Spring Boot
 
 **Dato:** 2026-12-17
-**Status:** Foreslått
+**Status:** Akseptert
 
 ## Beslutning
 

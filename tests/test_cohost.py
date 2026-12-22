@@ -122,6 +122,56 @@ async def test_llama_process_is_cleaned_up_on_normal_and_failed_body(monkeypatch
     assert events == ["terminate"]
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("Vi ses i morgen. ja ja ja ja ja j", "Vi ses i morgen. ja"),
+    ("Først dette. Takk for det. Takk for det. Takk for det. Takk fo", "Først dette. Takk for det."),
+    ("Nei, nei, det går bra i morgen", "Nei, nei, det går bra i morgen"),
+    ("ja", "ja"),
+])
+def test_nordlyd_trims_only_repeated_endings(text, expected):
+    from worker.transkribering.nordlyd import trim_loop
+
+    assert trim_loop(text) == expected
+
+
+@pytest.mark.parametrize("truncated", [True, False])
+def test_nordlyd_limits_generation_and_realigns_trimmed_loops(truncated):
+    import threading
+
+    import numpy as np
+
+    from worker.transkribering.nordlyd import NordlydTranskriberer
+
+    aligned = []
+
+    class Aligner:
+        def align(self, audio, text, language):
+            aligned.append(text)
+            return [[SimpleNamespace(text=word, start_time=i, end_time=i + 1) for i, word in enumerate(text.split())]]
+
+    class Model:
+        max_new_tokens = 4096
+        aligner = Aligner()
+
+        def transcribe(self, path, **kwargs):
+            text = "Hei ja ja ja ja ja"
+            return {"text": text, "truncated": truncated,
+                    "timestamps": [{"text": word, "start": 9, "end": 9} for word in text.split()]}
+
+    nordlyd = object.__new__(NordlydTranskriberer)
+    nordlyd._model, nordlyd._lock = Model(), threading.Lock()
+    result = nordlyd.transkriber(np.ones(30 * 16000, dtype=np.float32))
+
+    assert nordlyd._model.max_new_tokens == 544
+    if truncated:
+        assert result["text"] == "Hei ja"
+        assert [c["timestamp"] for c in result["chunks"]] == [(0, 1), (1, 2)]
+        assert aligned == ["Hei ja"] and result["warnings"]
+    else:
+        assert result["text"] == "Hei ja ja ja ja ja"
+        assert not aligned and not result["warnings"]
+
+
 def test_nordlyd_is_cohosted_with_its_own_sessions(monkeypatch):
     from worker.transkribering import nordlyd_cohost
 

@@ -81,7 +81,7 @@ spec:
       containers:
         - name: vllm
           # Self-hosted Whisper transcription and separate Nemotron speaker model.
-          image: europe-west4-docker.pkg.dev/ao-ki-taskforce-prod-2472/vllm/speech-cohost:20261127-nordlyd
+          image: europe-west4-docker.pkg.dev/ao-ki-taskforce-prod-2472/vllm/speech-cohost:20261222-nordlyd-loop
           command: ["python", "-m", "uvicorn"]
           env:
             - name: SPEECH_ASR_BACKEND

@@ -185,6 +185,11 @@ speech default; the app's summary default is set separately with `LLM_MODELL`.
 one generation slot and a 32768-token context allocation. Speech requests share
 the existing bounded queue; simultaneous models compete for GPU compute.
 
+Nordlyd can repeat a phrase until it reaches its token limit. The limit follows the
+audio length (`MAX_TOKENS_PER_SECOND` in `worker/transkribering/nordlyd.py`), so a
+loop ends before the API's 60-second timeout. The repeated ending is removed and
+the result carries a warning that text may be missing.
+
 The speech deployment uses `Recreate`, so changing this image briefly interrupts
 speech availability while weights download, convert and load. Preserve the
 currently allocated node pool when rendering the secure manifest. Roll back a
