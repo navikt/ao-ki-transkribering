@@ -17,7 +17,7 @@ server:
   port: ${PORT:8080}
   shutdown: graceful
 
-# Prometheus on a separate port, like the Python API, so /metrics is never part of the public API.
+# Prometheus on a separate port, so /metrics is never part of the public API.
 management:
   server:
     port: ${METRICS_PORT:9091}

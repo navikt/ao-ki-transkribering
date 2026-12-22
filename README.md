@@ -59,11 +59,10 @@ og en separat tilfeldig signeringsnøkkel på minst 32 byte, med ulike verdier i
 Ikke legg verdiene i Git, og ikke skriv dem til logger.
 `ACCESS_PASSWORD_REQUIRED=true` gjør at appen ikke starter hvis verdiene mangler.
 
-Passordet oppgis på `/login`. Tilgangen varer i åtte timer og gjelder også API-er og
-WebSocket-tilkoblinger; helsesjekkene er unntatt. Ved utløp åpner «Logg inn igjen»
+Passordet oppgis på `/login`. Tilgangen varer i åtte timer og gjelder også API-et;
+helsesjekkene er unntatt. Ved utløp åpner «Logg inn igjen»
 innloggingen i en ny fane, slik at et aktivt opptak kan fortsette lokalt.
 Etter innlogging kan «Jeg har logget inn» gjenoppta innsendingen.
-Allerede åpne referatstrømmer kan fullføres etter utløp.
 Passordet gir ikke egne tilganger til opptak eller transkripsjoner per bruker.
 
 Bytt passord eller signeringsnøkkel og restart appen for å kreve ny passordinnlogging.
@@ -118,11 +117,15 @@ håndteres gjennom NAIS API; direkte Kubernetes-lesing av Secrets er sperret.
 
 ### Python
 
-Krever Python 3.11 eller 3.12.
+Brukes av modellarbeideren. Krever Python 3.11 eller 3.12.
 
 ```bash
 python3 --version   # skal vise 3.11.x eller 3.12.x
 ```
+
+### Java og Node.js
+
+API-et i `api/` krever JDK 21, og nettsiden i `web/` krever Node.js 22.
 
 ### ffmpeg
 
@@ -183,17 +186,6 @@ Vil du laste ned andre størrelser:
 
 Rediger `MODELLER`-listen i `last_ned_modeller.py` for å velge hvilke som lastes ned.
 
-### Konverter for sanntidsmodus
-
-Sanntidstranskribering bruker `faster-whisper` (CTranslate2-format, ~4× raskere).
-Konverter `nb-whisper-medium` til dette formatet:
-
-```bash
-python konverter_modeller.py
-```
-
-Konverterte modeller lagres i `./modeller/` (~1,3 GB for medium).
-
 ---
 
 ## 4. Installer og konfigurer Ollama
@@ -244,34 +236,50 @@ modell, kvantisering og kontekstvindu.
 
 ## 5. Start applikasjonen
 
+Lokalt kjører tre prosesser. Start dem i hvert sitt terminalvindu.
+
+Modellarbeideren, som transkriberer:
+
 ```bash
 source .venv/bin/activate   # hvis ikke allerede aktivert
-LLM_BACKEND=ollama python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
+python -m uvicorn worker.app:app --host 127.0.0.1 --port 9000
 ```
 
-Åpne nettleser på [http://127.0.0.1:8765](http://127.0.0.1:8765).
+API-et, her med Ollama for referater:
+
+```bash
+cd api
+AUTH_REQUIRED=false LLM_BACKEND=ollama LLM_MODELL=qwen3:8b ./gradlew bootRun
+```
+
+Nettsiden:
+
+```bash
+cd web
+npm install   # første gang
+npm run dev
+```
+
+Åpne nettleser på [http://localhost:3000](http://localhost:3000). Nettsiden sender
+kallene videre til API-et på `http://localhost:8080`. Sett `BACKEND_URL` for `web/`
+hvis API-et kjører et annet sted. API-et laster opp lydfilen til modellarbeideren
+over HTTP, så de deler ikke filsystem.
 
 ### Velg LLM ved oppstart
 
 Som standard bruker API-et en OpenAI-kompatibel modellproxy for referat og sammendrag:
 
 ```bash
+AUTH_REQUIRED=false \
 LLM_BACKEND=openai \
 AI_PROXY_URL=https://... \
 AI_PROXY_API_KEY=... \
+TRANSKRIPSJON_SERVICE_URL=http://127.0.0.1:9000 \
 LLM_MODELL=borealis-12b \
-python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
+./gradlew bootRun
 ```
 
-For lokal LLM kan samme API startes mot Ollama:
-
-```bash
-LLM_BACKEND=ollama \
-OLLAMA_URL=http://localhost:11434 \
-LLM_MODELL=qwen3:8b \
-python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
-```
-
+Uten `TRANSKRIPSJON_SERVICE_URL` sendes også lyden til `AI_PROXY_URL`. 
 `LLM_MODELL` er foretrukket modellvariabel. `OLLAMA_MODELL` støttes fortsatt som bakoverkompatibelt alias i Ollama-modus.
 
 ### Valgfrie miljøvariabler
@@ -283,7 +291,6 @@ python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
 | `NEMOTRON_MODELL` | `nvidia/nemotron-3.5-asr-streaming-0.6b` | Lokal Nemotron-modell |
 | `NEMOTRON_ENHET` | CUDA hvis tilgjengelig, ellers CPU | `cpu` eller `cuda`; MPS er ikke validert |
 | `NEMOTRON_CPU_THREADS` | `4` | CPU-traader for Nemotron |
-| `WHISPER_SANNTID_MODELL` | `modeller/nb-whisper-medium` | Modell for sanntidsmodus |
 | `LLM_BACKEND` | `openai` | `openai` for OpenAI-kompatibel proxy, eller `ollama` for lokal Ollama |
 | `LLM_MODELL` | `borealis-4b` (`borealis-4b:latest` ved `LLM_BACKEND=ollama`; `borealis-12b` i NAIS) | LLM for møtereferat og sammendrag |
 | `LLM_MAX_TOKENS` | `256` (`1024` i NAIS) | Standard svarbudsjett for proxy-baserte LLM-kall. Basis 0.1 bruker 2048, og eldre utfyllende sammendrag 3072 tokener. Prompt og svar deler modellens kontekstvindu. |
@@ -293,9 +300,8 @@ python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
 | `OLLAMA_URL` | `http://localhost:11434`     | Ollama-endepunkt |
 | `OLLAMA_MODELL` | som `LLM_MODELL` | Eldre alias for `LLM_MODELL` i Ollama-modus |
 | `OLLAMA_NUM_CTX` | `32768`                      | Kontekstvindauge for LLM (tokens) |
-| `ARBEIDSMAPPE` | midlertidig mappe | Mappe for lyd- og jobbstatusfiler |
 | `TRANSKRIPSJON_SERVICE_URL` | `http://127.0.0.1:9000` | URL til modellarbeideren som transkriberer (API-et kjører ikke ASR selv) |
-| `TRANSKRIPSJON_MODELL` | `nb-whisper-large` i NAIS | Modellnavn sendt til OpenAI-kompatibel transkripsjons-API |
+| `TRANSKRIPSJON_MODELL` | `nb-whisper-large` | Modellnavn sendt til OpenAI-kompatibel transkripsjons-API |
 
 Referater og sammendrag bruker originaltranskripsjonen direkte når den passer i
 kontekstvinduet. Borealis kan telle hele den ferdig formaterte chat-prompten med
@@ -322,7 +328,6 @@ samme oppbevaringstid som transkripsjonsresultater (standard seks timer).
 Jobbene kjører i én API-replika, med inntil to aktive genereringer og 16 jobber
 totalt i kø og under behandling. Omstart av API-et avbryter pågående generering;
 en varig kø og delt lagring kreves før flere API-replikaer kan brukes.
-De eldre strømmeendepunktene er fortsatt tilgjengelige for API-klienter.
 
 Borealis-oppsettet reserverer 32 768 konteksttokener per forespørsel, fordelt på
 to samtidige modellkall (65 536 totalt i llama.cpp). Kompakt kontroll har inntil
@@ -359,17 +364,16 @@ konvertert lyd ryddes ved avslutning. Gjeldende varighetsgrense er tre timer.
 
 ### Container
 
-Bygg et API-image uten lokale modellavhengigheter:
+Bygg API-imaget fra rotmappen i repoet:
 
 ```bash
-docker build --build-arg REQUIREMENTS=requirements/api.txt \
-  --target runtime -t transkriberit-api .
+docker build -f api/Dockerfile -t transkriberit-api .
 ```
 
 Kjør med en egen, ikke versjonert miljøfil for modelltilkoblingen:
 
 ```bash
-docker run --rm -p 127.0.0.1:8765:8765 \
+docker run --rm -p 127.0.0.1:8080:8080 \
   --env-file /path/to/runtime.env transkriberit-api
 ```
 
@@ -395,19 +399,16 @@ testdata. GCP bruker egne speech- og llama-adapterimages, ikke CPU-arbeideren.
 
 ## API
 
-All browser-facing endpoints (JSON, streaming and WebSocket) live under `/api`, for example
-`/api/transkriber`, `/api/llm/jobber/{id}`, `/api/system/status` and `/api/ws/sanntid`.
-OpenAPI is served at `/openapi.json` and interactive docs at `/docs`.
+The API is the Spring Boot app in [`api/`](api/README.md). Browser-facing endpoints live under
+`/api`, for example `/api/transkriber`, `/api/llm/jobber/{id}` and `/api/system/status`.
 
-The API contract lives in `contract/`: `openapi.json` is generated with
-`AUTH_REQUIRED=false python scripts/export-openapi.py` (a test fails if it drifts), and
-`PROTOCOLS.md` describes what OpenAPI cannot express (SSE, WebSocket, polling, resumable chunks).
-`tests/contract/` runs against the in-process app, or against another implementation with
-`CONTRACT_BASE_URL`. `tests/golden/` replays recorded model conversations through the summary
-engine (regenerate with `python scripts/record-golden-summary.py`). Prompt definitions are in
-`prompts/*.toml`, shared by every implementation.
+The API contract lives in `contract/`: `openapi.json` describes the routes, and `PROTOCOLS.md`
+describes what OpenAPI cannot express (polling, resumable chunks, auth). Both are maintained by
+hand; update them with the routes. `scripts/contract-kotlin.sh` runs `tests/contract/` against the
+API. `tests/golden/` holds recorded model conversations that the Kotlin tests replay through the
+summary engine. Prompt definitions are in `prompts/*.toml`.
 
-These stay unprefixed: `/` (index), `/static/*`, the NAIS probes `/isAlive` and `/isReady`, `/login`, `/docs`, `/openapi.json`, and the Prometheus metrics listener
+These stay unprefixed: the NAIS probes `/isAlive` and `/isReady`, `/login`, `/logout`, and the Prometheus metrics listener
 (separate port). Metrics route labels include the prefix, e.g. `/api/llm/jobber/{jobb_id}`.
 
 ## Bruk
@@ -430,8 +431,7 @@ Nettleseren sender 15-sekunders lyddeler over HTTP, med ett sekund overlapp.
 Stille lyd beholdes, og mislykkede forespørsler prøves igjen uten å stoppe
 mikrofonen. **Stopp** avslutter opptaket, mens ventende deler fortsatt behandles.
 Modellens prosesseringstid og eventuell kø kommer i tillegg til buffertiden.
-Det eldre WebSocket-endepunktet bruker pausegrenser etter 1,5 sekunder stillhet,
-med maksimalt 15 sekunders buffer. Se [opptak og gjenoppretting](docs/operations.md#recoverable-browser-recordings).
+Se [opptak og gjenoppretting](docs/operations.md#recoverable-browser-recordings).
 
 ### Rollemerking
 Etter transkripsjon kan du klikke **Veileder / Bruker / Tolk**-knappene for å merke hvem som er hvem. LLM-en bruker dette for mer presise referater.
@@ -452,7 +452,7 @@ er ikke slettet. Sletting av en fil her fjerner den ikke fra Git-historikken.
 - **Databehandling følger backend-valget.** Lokal kjøring kan holde inferens på
   maskinen; NAIS/remote sender lyd og tekst til den konfigurerte modellgatewayen.
 - Opplastede lydfiler lagres midlertidig og slettes etter behandlingsforsøket.
-  Transkripsjons- og referatjobber lagres på API-serveren, med standard
+  Transkripsjons- og referatjobber ligger i minnet på API-serveren, med standard
   oppbevaring på seks timer (`JOB_RETENTION_SECONDS`) og periodisk opprydding.
 - Mikrofonopptak lagres midlertidig i nettleserens IndexedDB for gjenoppretting.
   Bruk **Slett lokal lyd** når opptaket ikke skal beholdes. Opptak utløper etter
@@ -467,121 +467,51 @@ Løsningen eies av [ao-ki-taskforce](https://github.com/orgs/navikt/teams/ao-ki-
 
 ## Utvikling
 
-```bash
-# Kjør med auto-reload under utvikling
-python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765 --reload
-```
+Se [oppstart](#5-start-applikasjonen) for å kjøre alt lokalt. `npm run dev` laster
+endringer i `web/` automatisk. Start API-et på nytt etter endringer i Kotlin-koden.
 
 Kodestruktur:
 
 ```
-frontend/
-  app.py                     # FastAPI-entrypoint og lifespan
-  routes/                    # HTTP/WebSocket-endepunkter og opptaksflyt
+api/                         # API-et (Kotlin/Spring Boot): opptak, jobber, referater, innlogging
 web/                         # Next.js-grensesnitt (React, TypeScript) som proxyer til API-et
-  compact_summary.py         # Standard kildekontroll av referater
-  grounded_summary.py        # Delte kildeverktøy og uttømmende evalueringsflyt
-  summary_jobs.py            # Bakgrunnsjobber for referater
+prompts/                     # Versjonerte promptdefinisjoner, pakkes inn i API-et
+contract/                    # API-kontrakten: OpenAPI og protokollbeskrivelse
 worker/
   app.py                     # HTTP-basert lokal modellarbeider
   nemotron_api.py            # Cloud speech-API: Whisper og Nemotron-talerskille
   llama_api.py               # Autentisert adapter foran llama.cpp
-  workers/                   # Lokal køarbeider, startet av API-et
   transkribering/            # ASR, lyddeler, talerskille og modellkø
-  ollama/                    # Lokal LLM-klient
-  prompts/                   # Tekstmaler, møteformål og normalisering
 shared/
-  core/                      # Miljøvariabler og prosess-runtime
-  contracts/                 # Delte transkripsjonskontrakter
-  services/                  # JobStore, modellklienter og modellautentisering
+  core/                      # Miljøvariabler for modellarbeideren
+  contracts/                 # Transkripsjonskontrakt
+  services/                  # Modellautentisering for skript
   diagnostics.py             # Strukturert logging
 scripts/                     # Deploy, modellstaging, smoke- og belastningstester
 images/                      # Speech-, llama-adapter- og gatewayfiler
 k8s/                         # Modellmanifester, sikkerhet og administrasjon
 terraform/                   # GKE, gateway, IAM og modellbucket
-.nais/                       # Dev/prod-manifester for frontend/API
-tests/                       # Python- og JavaScript-tester
-benchmarks/                  # Lokale modell- og datasettbenchmarker
+.nais/                       # Dev/prod-manifester for web og API
+tests/                       # Python-tester, kontrakttester og innspilte modellsvar
+benchmarks/                  # Benchmarker for talemodeller
 docs/                        # Drift, sikkerhet, kildekontroll og måleresultater
 adr/                         # Arkitekturvalg og kostnadsgrunnlag
 testdata/                    # Testlyd og samtalefiksturer; se egen README
-last_ned_modeller.py          # Nedlasting av nb-whisper-modeller
+last_ned_modeller.py         # Nedlasting av nb-whisper-modeller
 konverter_modeller.py        # Konvertering til CTranslate2-format
 ```
 
-### API og transkripsjonsarbeider
-
-Som standard starter API-et fortsatt en lokal transkripsjonsarbeider i egen prosess.
-Dette holder lokal utvikling enkel:
-
-```bash
-python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765 --reload
-```
-
-For å kjøre API og modellarbeider som separate tjenester uten delt filsystem,
-start disse kommandoene i hvert sitt terminalvindu:
-
-```bash
-python -m uvicorn worker.app:app --host 127.0.0.1 --port 9000
-TRANSKRIPSJON_SERVICE_URL=http://127.0.0.1:9000 \
-  LLM_BACKEND=ollama \
-  python -m uvicorn frontend.app:app --host 127.0.0.1 --port 8765
-```
-
-I denne modusen laster API-et opp lydfilen til modellarbeideren over HTTP og lagrer
-resultatet lokalt i `JobStore`.
-
-### Benchmarking
-
-Mål ytelse på `/api/sammendrag/stream`-endepunktet (krever at serveren kjører):
-
-```bash
-python -m benchmarks.sammendrag
-python -m benchmarks.sammendrag --modell qwen3.6:35b --runder 3 --vis-sammendrag
-```
-
-Test LLM-konfigurasjonar direkte mot Ollama (uten server):
-
-```bash
-python -m benchmarks.optimalisering
-python -m benchmarks.optimalisering --modeller qwen3:8b qwen3.5:9b
-```
-
-### Smoke-test uten GPU
-
-Sjekker appens helse, aktiv konfigurasjon og referat-scenarier uten å kjøre transkripsjon
-eller LLM-generering:
-
-```bash
-APP_URL=http://127.0.0.1:8765 ./scripts/smoke-test-app.sh
-```
-
-Mot deployet miljø:
-
-```bash
-APP_URL=https://ao-ki-transkribering.intern.nav.no ./scripts/smoke-test-app.sh
-```
-
-Sett `RUN_LLM_STATUS=true` hvis modellgatewayen også skal sjekkes.
-
 ### Testing
 
-Unit-tester (krever ikke Ollama eller server):
-
 ```bash
-pytest
+pip install -r requirements/dev.txt && pytest   # modellarbeider, modell-API og manifester
+(cd api && ./gradlew test)                       # API-et
+(cd web && npm test)                             # nettsiden
+scripts/contract-kotlin.sh                       # kontrakttester mot API-et
+scripts/e2e-kotlin.sh                            # nettlesertester mot API-et
 ```
 
-Integrasjonstester (krever Ollama / faster-whisper-modell):
-
-```bash
-pytest -m integration                                                    # alle
-python tests/integration/test_referat.py                                 # møtereferat
-python tests/integration/test_referat.py --fil testdata/conversation_nb.md
-python tests/integration/test_referat.py --debug                         # vis råe chunks
-python tests/integration/test_sanntid.py                                 # sanntidsmodus
-python tests/integration/test_sanntid.py --fil testdata/king.mp3
-```
+Ingen av testene krever GPU, Ollama eller ekte modeller.
 
 ## Speech-model comparison (experimental)
 
@@ -687,19 +617,15 @@ PYTHONPATH="$PWD/.cache/speech-runtime" .venv/bin/python -c \
   'from huggingface_hub import snapshot_download; snapshot_download("nvidia/nemotron-3.5-asr-streaming-0.6b", allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt"])'
 ```
 
-After setup, one command starts the local app with Nemotron and local Ollama
-(`borealis:12b`, which must be installed in Ollama):
+After setup, start the model worker with Nemotron instead of Whisper. The API and `web/`
+start as usual:
 
 ```bash
-./scripts/run-local-nemotron.sh
-# Or another port when the normal app is already running:
-PORT=8766 ./scripts/run-local-nemotron.sh
+PYTHONPATH="$PWD/.cache/speech-runtime" LOKAL_ASR_BACKEND=nemotron \
+  .venv/bin/python -m uvicorn worker.app:app --host 127.0.0.1 --port 9000
 ```
 
-Set `LLM_BACKEND`, `LLM_MODELL` and the corresponding endpoint variables before
-the command to retain another LLM setup. The launcher does not read `.env`.
-For rollback, stop this instance and use the normal app command with
-`LOKAL_ASR_BACKEND=whisper`.
+For rollback, restart the worker without `LOKAL_ASR_BACKEND`.
 
 This is buffered recording transcription, not continuous cache-aware streaming.
 Long uploads use bounded windows with audio context; short speaker turns are
@@ -735,7 +661,7 @@ Repeated delivery of the latest chunk is idempotent. Speaker labels are estimate
 not identities; users must review them, especially around overlapping speech.
 
 Model switches restart the speech service and NAIS model-setting changes restart
-the API. Finish recordings before a cutover; active WebSockets can disconnect.
+the API. Finish recordings before a cutover; in-flight chunks are retried from the browser.
 
 ## User feedback
 
@@ -807,8 +733,8 @@ feedback has no summary trace and remains in GCS.
 Review with your own approved GCP credentials, in a controlled environment:
 
 ```bash
-.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-feedback-prod list --limit 20
-.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-feedback-prod download CASE_ID --output /approved/local/path/case.json
+.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-api-feedback-prod list --limit 20
+.venv/bin/python scripts/review-feedback.py --bucket ao-ki-transkribering-api-feedback-prod download CASE_ID --output /approved/local/path/case.json
 ```
 
 Listing returns bounded case metadata without comments or meeting text; it reads

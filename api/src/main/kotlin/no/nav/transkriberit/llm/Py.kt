@@ -7,7 +7,7 @@ import java.util.regex.Pattern
 
 /**
  * Python string, regex and JSON semantics the summary engine depends on. Prompts, chunk boundaries and
- * model payloads must match the Python API byte for byte, so these differ from Kotlin's defaults on purpose.
+ * model payloads must match the recordings in tests/golden byte for byte, so these differ from Kotlin's defaults on purpose.
  */
 internal object Py {
     /** Makes java.util.regex behave like Python's `re` on str patterns: Unicode `\w`/`\b`, only `\n` ends lines. */

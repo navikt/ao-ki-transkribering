@@ -25,7 +25,7 @@ fun interface FeedbackStore {
 
 /**
  * Cloud Storage through its JSON API, with the pod's workload identity. `ifGenerationMatch=0` makes the
- * write atomic and retries idempotent, like `if_generation_match=0` in frontend/feedback.py.
+ * write atomic and retries idempotent.
  */
 class GcsFeedbackStore(
     private val bucket: String,

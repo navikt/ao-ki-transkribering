@@ -13,7 +13,7 @@ spec:
     path: /metrics
     port: "9091"
 
-  # The Kotlin API (api/, ADR 0007) runs beside the Python API until web/ proxies to it.
+  # The Spring Boot API in api/ (ADR 0007).
   # No ingress: only the web app calls it, in-cluster.
 
   # Summary jobs, batch jobs and recording sessions are kept in memory.
@@ -59,7 +59,6 @@ spec:
     - secret: ao-ki-pilot-access
     - secret: ao-ki-model-api
 
-  # A bucket belongs to one Nais app, so the Kotlin API has its own until it replaces the Python API.
   gcp:
     buckets:
       - name: ao-ki-transkribering-api-feedback-dev

@@ -12,7 +12,7 @@ import java.nio.file.Path
 import kotlin.io.path.readText
 import kotlin.test.assertEquals
 
-/** Replays the Python recordings in tests/golden: the port must send the same requests and emit the same events. */
+/** Replays the recorded model conversations in tests/golden: the requests and emitted events must stay the same. */
 class GoldenSummaryTest {
     private val golden = Path.of("..", "tests", "golden")
     private val mapper = JsonMapper.builder().build()

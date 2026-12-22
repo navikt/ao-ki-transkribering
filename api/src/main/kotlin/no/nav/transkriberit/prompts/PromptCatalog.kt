@@ -13,7 +13,7 @@ data class SummaryScenario(
     val profile: PromptVersion? = null,
 )
 
-/** The fixed LLM actions and summary scenarios, as in worker/prompts/handlinger.py. */
+/** The fixed LLM actions and summary scenarios. */
 @Component
 class PromptCatalog {
     val currentPrompts: List<PromptVersion> = listOf("basis_0_4", "utfyllende_0_4", "generell_0_4").map(PromptVersion::load)

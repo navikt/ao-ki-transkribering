@@ -39,7 +39,7 @@ frister skal ikke gjettes. Talernumre fra diarisering er estimater.
 Ikke endre en utgitt definisjon på stedet. Neste endring får ny fil, for
 eksempel `basis_0_5.toml`, ID `basis_0_5`, versjon `0.5` og navn `Basis 0.5`.
 Endringer i ordlyd, genereringsinnstillinger eller genereringsmåte skal få en ny
-versjon. En snapshot-test låser innholdet med kontrollsummer. API-svar og
+versjon. `PromptChecksumTest` i `api/` låser innholdet med kontrollsummer. API-svar og
 genereringsjobber inkluderer promptens ID, navn, versjon og modus, og nettsiden
 viser versjonen sammen med modellnavnet på resultatet.
 
@@ -53,7 +53,7 @@ mellom 1 og 2. Uten dette kan en NAIS-utrulling bli avvist med HTTP 403.
 ## Kilder i kode
 
 De faste system- og brukerpromptene ligger i TOML under
-`prompts/` i repoets rot, delt av API og worker. Python-filene beholder sammensetting, validering,
+`prompts/` i repoets rot, og pakkes inn i API-et. Kotlin-koden står for sammensetting, validering,
 JSON-skjemaer og kjøremåte. Feilmeldinger, UI-tekster og syntetiske
 benchmark-/testdata er ikke promptdefinisjoner.
 
@@ -68,18 +68,18 @@ benchmark-/testdata er ikke promptdefinisjoner.
 | `source_processing_0_1.toml` | Kildeuttrekk, faktakontroll, dekning, retting og oppdeling av lange transkripsjoner |
 
 Definisjonene lastes ved oppstart og caches skrivebeskyttet. Lag en ny fil og
-versjon ved endringer, oppdater registeret i `worker/prompts/versions/__init__.py`,
+versjon ved endringer, oppdater registeret i `api/src/main/kotlin/no/nav/transkriberit/prompts/PromptCatalog.kt`,
 og start appen på nytt. Det finnes ikke hot-reload i prod.
 
 | Fil | Ansvar |
 |-----|--------|
 | [prompts/](prompts/) | Versjonerte prompttekster og tilhørende innstillinger |
-| [worker/prompts/motereferat.py](worker/prompts/motereferat.py) | Python-navn for prompter i TOML |
-| [worker/prompts/handlinger.py](worker/prompts/handlinger.py) | Tilgjengelige scenarier, standardvalg og svarbudsjetter |
-| [frontend/routes/referat.py](frontend/routes/referat.py) | Setter sammen valgt mal |
-| [worker/prompts/normalisering.py](worker/prompts/normalisering.py) | Deterministisk bokmål-normalisering av modelloutput |
-| [frontend/compact_summary.py](frontend/compact_summary.py) | Kompakt kildekontroll av referatet |
-| [frontend/summary_assignments.py](frontend/summary_assignments.py) | Konservativ håndtering av oppgaver og ansvar |
+| [PromptCatalog.kt](api/src/main/kotlin/no/nav/transkriberit/prompts/PromptCatalog.kt) | Tilgjengelige scenarier, standardvalg og svarbudsjetter |
+| [PromptDefinitions.kt](api/src/main/kotlin/no/nav/transkriberit/prompts/PromptDefinitions.kt) | Laster og validerer TOML-filene |
+| [SummaryLogic.kt](api/src/main/kotlin/no/nav/transkriberit/llm/SummaryLogic.kt) | Setter sammen valgt mal |
+| [Normalization.kt](api/src/main/kotlin/no/nav/transkriberit/llm/Normalization.kt) | Deterministisk bokmål-normalisering av modelloutput |
+| [CompactSummary.kt](api/src/main/kotlin/no/nav/transkriberit/llm/CompactSummary.kt) | Kompakt kildekontroll av referatet |
+| [SummaryAssignments.kt](api/src/main/kotlin/no/nav/transkriberit/llm/SummaryAssignments.kt) | Konservativ håndtering av oppgaver og ansvar |
 
 ## Lange kilder og begrensninger
 

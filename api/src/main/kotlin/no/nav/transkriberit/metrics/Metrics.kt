@@ -23,7 +23,7 @@ val OPERATIONS = setOf(
 val OUTCOMES = setOf("ok", "error", "cancelled", "timeout", "auth", "busy", "unavailable")
 private val BUCKETS = doubleArrayOf(.05, .1, .25, .5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1200.0)
 
-/** Maps a failure to the bounded outcome label used by the alerts, as shared/metrics.py does. */
+/** Maps a failure to the bounded outcome label used by the alerts. */
 fun outcome(exception: Throwable): String {
     if (exception is InterruptedException) return "cancelled"
     val chain = generateSequence(exception) { it.cause }.toList()
@@ -43,7 +43,7 @@ fun outcome(exception: Throwable): String {
 
 /**
  * Operational measurements with bounded labels and no request or result content. Names and labels
- * match the Python API so .nais/alerts.yaml and the dashboards keep working.
+ * are used by .nais/alerts.yaml and the dashboards; rename them together.
  */
 @Component
 class Metrics(private val registry: MeterRegistry) {

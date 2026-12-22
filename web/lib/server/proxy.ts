@@ -1,6 +1,6 @@
 const HOP_BY_HOP = ["connection", "keep-alive", "transfer-encoding", "te", "upgrade", "proxy-authorization", "proxy-authenticate", "trailer"];
 
-const backendUrl = () => (process.env.BACKEND_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const backendUrl = () => (process.env.BACKEND_URL ?? "http://localhost:8080").replace(/\/$/, "");
 
 const exchanged = new Map<string, { token: string; expiresAt: number }>();
 
@@ -45,7 +45,7 @@ export async function passwordRequired(source: Headers): Promise<boolean> {
   }
 }
 
-// Forwards the request, with an exchanged bearer token, to the FastAPI backend.
+// Forwards the request, with an exchanged bearer token, to the API.
 export async function proxyToBackend(request: Request): Promise<Response> {
   const incoming = new URL(request.url);
   let headers: Headers;

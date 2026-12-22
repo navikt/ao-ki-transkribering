@@ -7,7 +7,7 @@ API keys, not that login or database credentials.
 
 ## Application Connection
 
-Only `.nais/prod.yaml` enables tracing. Dev and local runs remain disabled by
+Only `.nais/api-prod.yaml` enables tracing. Dev and local runs remain disabled by
 default. The dedicated NAIS secret `ao-ki-langfuse-client` contains
 `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. Do not store values in Git, browser
 code, commands, logs or this document. Existing model secrets stay separate.
@@ -20,7 +20,7 @@ LANGFUSE_BASE_URL=https://ao-ki-langfuse.intern.nav.no
 LANGFUSE_ENVIRONMENT=prod
 ```
 
-The app has an outbound NAIS rule for `ao-ki-langfuse` and HTTPS egress to its
+The app `ao-ki-transkribering-api` has HTTPS egress to the Langfuse
 ingress. Langfuse permits the app inbound. Only `/api/public/otel/v1/traces`
 bypasses browser autologin; the endpoint still requires valid project Basic auth.
 Do not broaden the browser-auth exception to all API paths.
@@ -39,7 +39,7 @@ Audio, transcripts, prompt text, custom instructions, generated summaries, user
 identities, recording/job IDs, exception messages and credentials are not exported.
 An isolated tracer provider, restricted observation names and an attribute
 allowlist prevent unrelated application spans from entering this exporter.
-Tests inspect real serialized SDK exports with private sentinel values.
+Tests inspect the serialized export with private sentinel values.
 
 Use Langfuse for latency, failures, model/prompt-version comparisons and token
 usage, not semantic quality inspection of actual meeting content.
@@ -48,7 +48,7 @@ usage, not semantic quality inspection of actual meeting content.
 
 After deployment, check the content-free `llm.observability_enabled` startup event.
 Run a fictional summary and confirm its nested calls appear in the pilot project.
-Inspect allowed metadata and verify input/output are empty. An SDK or exporter
+Inspect allowed metadata and verify input/output are empty. An exporter
 failure must not change generation results or expose exception text.
 
 Set `LANGFUSE_ENABLED=false` and redeploy to stop app tracing without deleting

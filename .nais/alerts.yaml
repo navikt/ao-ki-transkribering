@@ -11,20 +11,6 @@ spec:
       rules:
         - alert: TranskriberitMetricsUnavailable
           expr: |
-            absent(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"})
-            or max(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"}) == 0
-          for: 5m
-          labels:
-            namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
-            severity: critical
-          annotations:
-            summary: Transkriberit has no healthy metrics target
-            consequence: The API may be unavailable or its metrics listener is not reachable.
-            action: Check pod readiness, restarts, metrics port and NAIS scrape targets.
-            runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
-        - alert: TranskriberitKotlinApiMetricsUnavailable
-          expr: |
             absent(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering-api"})
             or max(up{namespace="ao-ki-taskforce",app="ao-ki-transkribering-api"}) == 0
           for: 5m
@@ -33,7 +19,7 @@ spec:
             app: ao-ki-transkribering-api
             severity: critical
           annotations:
-            summary: The Kotlin API has no healthy metrics target
+            summary: Transkriberit has no healthy metrics target
             consequence: The API may be unavailable or its metrics listener is not reachable.
             action: Check pod readiness, restarts, metrics port and NAIS scrape targets.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
@@ -47,7 +33,7 @@ spec:
           for: 5m
           labels:
             namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
+            app: ao-ki-transkribering-api
             severity: warning
           annotations:
             summary: Transkriberit has sustained HTTP server errors
@@ -60,7 +46,7 @@ spec:
           for: 1m
           labels:
             namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
+            app: ao-ki-transkribering-api
             severity: warning
           annotations:
             summary: The model gateway denied an application request
@@ -73,7 +59,7 @@ spec:
           for: 2m
           labels:
             namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
+            app: ao-ki-transkribering-api
             severity: warning
           annotations:
             summary: Repeated model requests are failing
@@ -87,7 +73,7 @@ spec:
           for: 2m
           labels:
             namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
+            app: ao-ki-transkribering-api
             severity: warning
           annotations:
             summary: A summary has waited more than two minutes for capacity
@@ -100,7 +86,7 @@ spec:
           for: 2m
           labels:
             namespace: ao-ki-taskforce
-            app: ao-ki-transkribering
+            app: ao-ki-transkribering-api
             severity: warning
           annotations:
             summary: Several summary jobs have failed

@@ -28,7 +28,7 @@ class DecodedAudio(private val file: RandomAccessFile, private val dataOffset: L
     override fun close() = file.close()
 }
 
-/** Decodes any upload with ffmpeg, as shared/services/uploaded_audio.py does. */
+/** Decodes any upload with ffmpeg. */
 object AudioDecoder {
     fun <T> decoded(source: Path, block: (DecodedAudio) -> T): T {
         val directory = Files.createTempDirectory(source.parent, "upload-")

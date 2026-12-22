@@ -3,7 +3,7 @@ FROM pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfile1 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY requirements/api.txt requirements/nordlyd-runtime.txt requirements/
+COPY requirements/base.txt requirements/nordlyd-runtime.txt requirements/
 RUN python -m pip install --no-cache-dir -r requirements/nordlyd-runtime.txt
 COPY shared shared
 COPY worker worker

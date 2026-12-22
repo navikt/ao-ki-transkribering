@@ -48,7 +48,7 @@ data class SummaryRequest(
 private const val TOO_LONG = "Modellens tekstgrense avviker fra oppsettet. Automatisk oppdeling lyktes ikke."
 private val PROFILE_ACTIONS = setOf("referat", "rullerende_referat")
 
-/** Request-to-prompt rules and error mapping for the summary API, without I/O (frontend/summary_logic.py). */
+/** Request-to-prompt rules and error mapping for the summary API, without I/O. */
 @org.springframework.stereotype.Component
 class SummaryLogic(private val catalog: PromptCatalog, private val settings: Settings) {
     private val fragments = promptTexts("meeting_fragments_0_1")

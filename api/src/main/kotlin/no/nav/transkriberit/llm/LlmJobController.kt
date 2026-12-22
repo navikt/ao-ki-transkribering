@@ -25,7 +25,7 @@ fun canonicalUuid(value: String): String? {
     return "${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}"
 }
 
-/** Summary jobs the web app starts and polls (frontend/routes/referat.py). */
+/** Summary jobs the web app starts and polls. */
 @RestController
 class LlmJobController(
     private val settings: Settings,

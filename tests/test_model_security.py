@@ -37,14 +37,11 @@ async def test_grounding_extensions_do_not_enable_provider_overrides(monkeypatch
     assert response.status_code == status
 
 
-@pytest.mark.parametrize("kind", ["EvidenceBatch", "Audit", "Coverage"])
-def test_generated_grounding_schemas_pass_the_gateway_policy(kind):
-    from frontend import grounded_summary as grounded
-
-    values = {"source": {1: "Kilde"}, "claims": [{"id": 0, "text": "Påstand"}], "draft": [{"id": 0, "text": "Påstand"}]}
-    schema = json.loads(grounded._payload(getattr(grounded, kind), **values))["response_schema"]
+@pytest.mark.parametrize("kind", ["EvidenceBatch", "CompactReview"])
+def test_api_summary_schemas_pass_the_gateway_policy(kind):
+    schema = json.loads((ROOT / f"api/src/main/resources/summary/{kind}.json").read_text())
     assert _safe_response_format({"type": "json_schema", "json_schema": {
-        "name": "transkriberit_" + kind, "strict": True, "schema": schema,
+        "name": "transkriberit_" + schema["title"], "strict": True, "schema": schema,
     }})
 
 

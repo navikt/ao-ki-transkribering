@@ -38,8 +38,8 @@ observabilitet.
 
 Forarbeidet er gjort i Python-koden:
 
-- Kontrakten ligger i `contract/openapi.json` og `contract/PROTOCOLS.md`, og en
-  test feiler hvis den avviker fra FastAPI-appen.
+- Kontrakten ligger i `contract/openapi.json` og `contract/PROTOCOLS.md`. Etter at
+  Python-API-et er slettet, vedlikeholder vi begge for hånd.
 - Kontrakttestene i `tests/contract/` spiller av kallene nettleseren gjør, og kan
   kjøres mot en annen implementasjon med `CONTRACT_BASE_URL`.
 - Gyldne tester i `tests/golden/` låser sammendragslogikken.
@@ -89,14 +89,14 @@ OpenTelemetry-SDK-en for Java til Langfuse sitt OTLP-endpoint
 7. Tilbakemeldinger, diagnostikk og passordbeskyttelsen. Ferdig.
 8. Sporing i Langfuse og Nais-manifest for dev. Ferdig.
 9. Deploy til dev, røyktest og nettlesertester. Ferdig.
-10. Deploy til prod og flytting av proxyen i `web/`. Deretter sletter vi
-    `frontend/`.
+10. Deploy til prod, flytting av proxyen i `web/` og sletting av `frontend/`.
+    Ferdig.
 
 I dev og prod kjører Kotlin-API-et som en egen app, `ao-ki-transkribering-api`
-(`.nais/api-dev.yaml` og `.nais/api-prod.yaml`), ved siden av Python-API-et.
+(`.nais/api-dev.yaml` og `.nais/api-prod.yaml`).
 `BACKEND_URL` og `BACKEND_TOKEN_TARGET` i `.nais/web-*.yaml` bestemmer hvilket
-API `web/` bruker. Python-API-et blir stående til Kotlin-API-et er prøvd i
-prod, så rollback er å sette tilbake de to verdiene. Vi tester innlogget bruk i
+API `web/` bruker. Python-API-et ble slettet da Kotlin-API-et var prøvd i prod.
+Rollback er nå å reversere commiten og deploye på nytt. Vi tester innlogget bruk i
 prod, fordi nav.no-kontoer ikke finnes i Entra-tenanten til dev.
 
 Kotlin-API-et har sin egen tilbakemeldingsbucket, fordi en bucket hører til én
@@ -119,13 +119,13 @@ modell-API og kjører disse testene. CI kjører det samme.
 
 ## Konsekvenser
 
-- Mens flyttingen pågår, finnes forretningslogikken to steder. En endring i en
-  rute som allerede er flyttet, må gjøres i begge, ellers feiler
+- Mens flyttingen pågikk, fantes forretningslogikken to steder. En endring i en
+  rute som allerede var flyttet, måtte gjøres i begge, ellers feilet
   kontrakttestene.
 - Imaget for Kotlin-API-et bygges fra rotmappen i repoet
   (`docker build -f api/Dockerfile .`), fordi promptene ligger utenfor `api/`.
-- Rollback i overgangsperioden betyr å peke proxyen i `web/` tilbake på
-  Python-API-et.
+- Skriptene som evaluerte sammendrag mot modellen, brukte Python-koden og er slettet.
+  De gyldne testene finnes fortsatt, men de måler ikke kvaliteten.
 - Sammendragene skal ikke endre seg. De gyldne testene må bestå før
   sammendragsmotoren tas i bruk.
 
@@ -146,5 +146,5 @@ Kotlin-API-et tar imot trafikk i produksjon.
 
 - [ ] Teamet oppdaterer ROS-analysen med nytt kjøretidsmiljø, nye avhengigheter og sporingsoppsettet.
 - [ ] Teamet bekrefter at PVK/DPIA ikke må endres, siden dataflyten er uendret.
-- [ ] Langfuse-eksporten i Kotlin får en test som viser at bare attributtene på listen sendes.
+- [x] Langfuse-eksporten i Kotlin får en test som viser at bare attributtene på listen sendes.
 - [ ] Teamet setter opp Dependabot (finnes ikke i repoet i dag), også for Gradle-prosjektet i `api/`.

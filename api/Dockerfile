@@ -8,7 +8,7 @@ COPY prompts /src/prompts
 COPY api/src src
 RUN ./gradlew --no-daemon -q bootJar
 
-# ffmpeg decodes uploads and recordings, like the Python image. Distroless has no package manager.
+# ffmpeg decodes uploads and recordings. Distroless has no package manager.
 FROM eclipse-temurin:21-jre-alpine
 RUN apk add --no-cache ffmpeg && adduser -D -u 10001 app
 WORKDIR /app

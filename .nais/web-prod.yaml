@@ -43,7 +43,6 @@ spec:
   accessPolicy:
     outbound:
       rules:
-        - application: ao-ki-transkribering
         - application: ao-ki-transkribering-api
 
   env:

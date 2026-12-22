@@ -5,7 +5,7 @@ third-party inference provider or alternative model is introduced.
 
 ## Default Compact Path
 
-The application uses `frontend/compact_summary.py`. When the source fits the
+The application uses `CompactSummary.kt` (in `api/`). When the source fits the
 writer's context budget, it skips evidence extraction and drafts directly from
 the complete original transcript. One compact `CompactReview` call normally
 follows. It returns a fixed-length true/false verdict array aligned with the
@@ -62,7 +62,7 @@ and an independent review of the result when assessing the tradeoff.
 
 ## Source-Only Follow-Up
 
-The compact path now applies `frontend/summary_assignments.py` before review and
+The compact path now applies `SummaryAssignments.kt` before review and
 after any sentence filtering. Generated task/ownership sections are discarded.
 Norwegian assignment-like sentences and common invented job-role forms outside
 those sections are conservatively removed as well. Draft instructions tell the
@@ -94,7 +94,7 @@ that this guard eliminates all hallucinations or independently verifies facts.
 Diagnostics log only numbers of removed units and source excerpts; no quotes,
 names, responsibilities or meeting content. The existing job retention applies.
 No additional inference call, model image, JSON schema or gateway permission is
-introduced. This API-side change requires the ordinary frontend/API deployment
+introduced. This API-side change requires the ordinary API deployment
 to become live; a code edit alone does not change the running service.
 
 ## Exhaustive Reference Pipeline
@@ -196,11 +196,11 @@ with 513 references otherwise receives HTTP 403 before reaching Borealis.
 
 ## Rollout Order
 
-The ordinary frontend workflow alone does not deploy the adapter or gateway auth
+The ordinary app workflow alone does not deploy the adapter or gateway auth
 code. Do not release the API first: the old gateway rejects JSON-mode parameters.
 For the compact-review update the existing adapter already supports counting;
 skip its rebuild/restart. Apply only the gateway schema-allowlist change before
-the frontend/API rollout. Do not restart model pods for an API-only change.
+the API rollout. Do not restart model pods for an API-only change.
 
 1. Build a new immutable Borealis adapter image using
    `images/llama-api/Dockerfile`, publish it, and update the `vllm` container image
@@ -212,7 +212,7 @@ the frontend/API rollout. Do not restart model pods for an API-only change.
    `images/litellm/scoped_auth.py` in Secret Manager and Cloud Run mounts that
    specific version. Confirm the new auth revision accepts only the two narrow
    extensions above. Existing IAM and application keys are unchanged.
-3. Build/deploy the frontend/API through its normal NAIS workflow.
+3. Build/deploy the API through its normal NAIS workflow.
 4. Check exact token counts, a full-source summary, a genuinely oversized summary,
    and authenticated failures. Do not infer production quality from these checks.
 
@@ -221,39 +221,16 @@ change. Inspect the running revisions before declaring the feature live.
 
 ## Evaluation
 
-Use only the built-in synthetic fixture, not the inaccurate reference transcripts:
+`GoldenSummaryTest` in `api/` replays recorded model conversations from `tests/golden/`,
+so a change to prompts, requests or events fails the build. It does not call a model and
+says nothing about summary quality.
 
-```bash
-.venv/bin/python scripts/evaluate-summary-grounding.py
-.venv/bin/python scripts/evaluate-summary-grounding.py --long
-.venv/bin/python scripts/evaluate-summary-grounding.py --long --count-only
-.venv/bin/python scripts/evaluate-summary-grounding.py --inject-bad-draft
-```
-
-The default path uses the configured model gateway and its existing credentials.
-For predeployment testing of the pipeline against the existing cloud GPU, open a
-temporary localhost-only kubectl tunnel and use `--native-url`. This bypasses the
-HTTP gateway only inside the operator's RBAC-protected test connection, not in the
-application. It loads no local model and needs no model API key on the laptop.
-
-```bash
-kubectl --context gke_ao-ki-taskforce-prod-2472_europe-west4_ao-ki-gpu \
-  -n vllm port-forward deployment/vllm-borealis 18001:8001 --address=127.0.0.1
-.venv/bin/python scripts/evaluate-summary-grounding.py --native-url http://127.0.0.1:18001
-```
-
-The native test asserts tokenizer counts against actual inference usage. `--debug`
-prints structured replies only for this built-in synthetic data. It must not be
-adapted into production prompt logging. Inspect the synthetic result for invented
-assignments and lost topics; a `checks_passed` result means the pipeline checks passed,
-not that independent quality has been established.
-
-The adversarial option inserts a false approval to test without PVK and assigns
-PVK work to Vegard, neither supported by the fixture. It requires a correction
-before accepting a final result. A separate lexical check requires known names
-and topic markers in this synthetic fixture; missing markers fail the evaluation
-even if the model approved the draft. This is a coarse omission detector, not
-proof of semantic correctness. Inspect the final output as well: this is a
+The measurements below come from `scripts/evaluate-summary-grounding.py`, which ran the
+earlier Python implementation against a synthetic fixture and was removed with it. The
+script is in the Git history. There is no replacement for the Kotlin API yet. In short, it
+checked tokenizer counts against actual usage, injected a false approval and a false
+assignment that the review had to reject, and looked for known names and topic markers in
+the final summary. The marker check was a coarse omission detector. The script was a
 pipeline regression exercise, not an independent accuracy benchmark.
 
 A native count-only cloud check of the repeated synthetic fixture measured

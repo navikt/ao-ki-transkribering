@@ -4,7 +4,7 @@ import tools.jackson.dataformat.toml.TomlMapper
 
 /**
  * Released prompt definitions from the shared prompts/ directory, packaged into the jar.
- * Validation mirrors worker/prompts/versions so a malformed definition fails at startup.
+ * Validation makes a malformed definition fail at startup.
  */
 object PromptDefinitions {
     private val mapper = TomlMapper()

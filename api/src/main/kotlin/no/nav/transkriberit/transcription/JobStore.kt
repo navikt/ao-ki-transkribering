@@ -10,8 +10,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Batch transcription job state, in memory. Prod runs a single replica, so this keeps the behaviour of
- * the file-backed store in shared/services/jobs.py. Uploaded audio lives in [workDir] until processed.
+ * Batch transcription job state, in memory, so the API must run as a single replica.
+ * Uploaded audio lives in [workDir] until processed.
  */
 @Component
 class JobStore(private val settings: Settings) {

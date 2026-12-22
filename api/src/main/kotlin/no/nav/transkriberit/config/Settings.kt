@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.Environment
 
-/** Runtime settings, read from the same environment variables and defaults as the Python API. */
+/** Runtime settings, read from environment variables. */
 data class Settings(
     val authRequired: Boolean,
     val introspectionEndpoint: String,

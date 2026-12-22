@@ -109,7 +109,7 @@ fun splitText(text: String, byteLimit: Int): List<String> {
     return parts
 }
 
-/** Bounds model requests while processing every part of a long transcript (frontend/long_transcript.py). */
+/** Bounds model requests while processing every part of a long transcript. */
 class LongTranscript(private val limits: LlmLimits) {
     private val log = LoggerFactory.getLogger(LongTranscript::class.java)
 

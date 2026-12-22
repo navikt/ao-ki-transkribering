@@ -43,7 +43,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (app) (up{namespace=\"ao-ki-taskforce\",app=~\"ao-ki-transkribering|ao-ki-transkribering-api\"})",
+          "expr": "sum by (app) (up{namespace=\"ao-ki-taskforce\",app=\"ao-ki-transkribering-api\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -543,7 +543,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(container_memory_working_set_bytes{namespace=\"ao-ki-taskforce\",container=\"ao-ki-transkribering\",pod=~\"ao-ki-transkribering-.*\"})",
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"ao-ki-taskforce\",container=\"ao-ki-transkribering-api\",pod=~\"ao-ki-transkribering-api-.*\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -586,7 +586,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"ao-ki-taskforce\",container=\"ao-ki-transkribering\",pod=~\"ao-ki-transkribering-.*\"}[$__rate_interval]))",
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"ao-ki-taskforce\",container=\"ao-ki-transkribering-api\",pod=~\"ao-ki-transkribering-api-.*\"}[$__rate_interval]))",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"

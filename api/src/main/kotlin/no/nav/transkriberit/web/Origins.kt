@@ -5,7 +5,7 @@ import no.nav.transkriberit.config.Settings
 import org.springframework.http.HttpHeaders
 
 /**
- * Browser Origin check shared by feedback and the password gate (`check_origin` in frontend/feedback.py).
+ * Browser Origin check shared by feedback and the password gate.
  * Authenticated non-browser clients send no Origin and pass. Deployed apps need an explicit allowlist,
  * because TLS termination and proxy host rewrites make the request host untrustworthy.
  */

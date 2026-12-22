@@ -3,7 +3,7 @@ package no.nav.transkriberit.llm
 import no.nav.transkriberit.diagnostics.Diagnostics
 import java.util.regex.Matcher
 
-/** Conservative assignment guard: only unchanged source excerpts carry follow-up (frontend/summary_assignments.py). */
+/** Conservative assignment guard: only unchanged source excerpts carry follow-up. */
 object SummaryAssignments {
     private const val NAME = "[A-ZÆØÅ][a-zæøåéèäöü-]+"
     private const val ACTOR = "(?:$NAME)(?:\\s+(?:og|$NAME))*"

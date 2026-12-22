@@ -5,7 +5,7 @@ import org.slf4j.event.Level
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * Content-free diagnostics as one JSON line per event, in the same shape as shared/diagnostics.py, so
+ * Content-free diagnostics as one JSON line per event, in the same shape as shared/diagnostics.py in the speech worker, so
  * the Loki queries keep working. Never pass request bodies, transcripts, tokens or exception messages.
  */
 object Diagnostics {

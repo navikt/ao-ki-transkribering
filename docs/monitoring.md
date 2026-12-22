@@ -18,17 +18,15 @@ collectors. CPU, memory and restart panels use existing NAIS platform metrics.
 
 - JSON operational events go to stdout and NAIS Loki.
 - NAIS scrapes `/metrics` on **pod port 9091**, configured in both manifests.
-- This is a separate listener, not a route on the application port 8765. No
+- This is a separate listener, not a route on the application port 8080. No
   ingress, service port, Entra bypass or new public hostname is added for it.
   Do not expose port 9091 through an ingress or an external load balancer.
-- `METRICS_ENABLED=true` enables the listener; local runs default to disabled.
-  `METRICS_PORT` defaults to 9091 and `METRICS_HOST` to loopback locally. NAIS
-  explicitly binds `0.0.0.0` for scraping. Stop/start is tied to the API lifespan.
-- One Uvicorn API process owns each registry. Do not add multiple Uvicorn workers
-  without implementing Prometheus multiprocess support. Metrics reset on restart.
+- `METRICS_PORT` defaults to 9091. The listener is Spring Boot's management port,
+  so it starts and stops with the API, also locally.
+- Metrics are process-local and reset on restart.
 
 Application HTTP metrics end when the final response body is sent, before any
-FastAPI background work. Streaming responses include their streaming duration.
+background work. Streaming responses include their streaming duration.
 Summary jobs and uploaded-audio processing have separate outcome/duration metrics;
 an HTTP 202 or 200 does not imply that the background job succeeded.
 
@@ -83,10 +81,9 @@ also need operational/model failure signals, not HTTP percentages alone.
 
 ## Verify After Deployment
 
-1. Check both API pods are ready and each generated scrape target uses port 9091.
+1. Check the API pod is ready and its generated scrape target uses port 9091.
 2. In Grafana Explore, select the correct environment datasource and query
-   `up{namespace="ao-ki-taskforce",app="ao-ki-transkribering"}`, then the same
-   with `app="ao-ki-transkribering-api"` for the Kotlin API. NAIS uses the
+   `up{namespace="ao-ki-taskforce",app="ao-ki-transkribering-api"}`. NAIS uses the
    shared scrape job `nais-system/monitoring-apps-tenant`, not the application
    name. Scope targets by namespace and app so another application's healthy
    scrape cannot hide our outage. Confirm the target labels before trusting
@@ -123,4 +120,4 @@ also need operational/model failure signals, not HTTP percentages alone.
 - [NAIS metrics setup](https://doc.nais.io/observability/metrics/how-to/expose/)
 - [NAIS metrics and platform signals](https://doc.nais.io/observability/metrics/)
 - [NAIS Prometheus alerts and team routing](https://doc.nais.io/observability/alerting/reference/prometheusrule/)
-- [Prometheus Python metrics listener](https://prometheus.github.io/client_python/exporting/http/)
+- [Spring Boot metrics](https://docs.spring.io/spring-boot/reference/actuator/metrics.html)

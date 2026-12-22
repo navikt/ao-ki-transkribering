@@ -191,7 +191,8 @@ currently allocated node pool when rendering the secure manifest. Roll back a
 failed rollout with `kubectl -n vllm rollout undo deployment/vllm-whisper` using
 the GPU cluster context, then check readiness. This does not change Borealis 12B.
 
-Run `scripts/smoke-cohost-models.py` from an authenticated NAIS API runtime to
+Run `scripts/smoke-cohost-models.py` from a Python environment that has the API's
+model credentials (the API image has no Python) to
 check all four gateway aliases with eight concurrent synthetic requests. It
 prints only status and latency metadata and does not read recordings. Random
 noise exercises the speech request path but cannot establish transcription
@@ -342,9 +343,8 @@ and falls back to a complete-text replacement for large rewrites.
 ### Recoverable browser recordings
 
 The current browser uploads 15-second float32 PCM chunks over authenticated HTTP
-(`/api/recordings/{id}/chunks/{sequence}`), with one second of overlap. The legacy
-WebSocket endpoint remains available for older clients; its diagnostics below do
-not describe the new transport. Quiet audio is retained. Sample offsets, not wall
+(`/api/recordings/{id}/chunks/{sequence}`), with one second of overlap.
+Quiet audio is retained. Sample offsets, not wall
 clock time, define the timeline and transcript timestamps.
 
 Audio is stored in IndexedDB before uploading. Only one chunk per recording is
@@ -396,7 +396,7 @@ boundary and queues the final partial chunk. Three hours of float32 PCM requires
 about 659 MiB before overlap storage (about 706 MiB with the one-second overlaps).
 Storage failure stops capture with a visible warning rather than silently dropping audio.
 Uploaded audio, gateway recording offsets and the speech worker use the same
-three-hour duration limit. The frontend, gateway image and speech image must all
+three-hour duration limit. The web app, API, gateway image and speech image must all
 be updated for this limit to take effect end to end.
 Downloaded files are outside this retention policy. Review browser-local sensitive
 audio retention with the deployment owner before production rollout.
@@ -447,57 +447,26 @@ Real-device acceptance checks (iOS Safari and the affected laptop browser):
 
 These hardware/OS behaviours cannot be established by the mocked lifecycle tests.
 
-### Legacy WebSocket diagnostics
+### Recording diagnostics
 
-The API emits JSON events through the dedicated `transkriberit.diagnostics`
-logger at INFO, independently of Uvicorn's default application log level.
-Every accepted recording receives a server-generated `recording_id`; this also
-identifies its remote diarization session. Search that ID to correlate events.
+The API writes JSON events to stdout, and NAIS sends them to Loki.
 
-- `recording.opened`, `stop_requested`, `peer_disconnected`, `close_sent`, and
-  `ended` describe the connection lifecycle. A peer disconnect code describes
-  what the API observed, not necessarily what the browser observed.
-- `recording.heartbeat` every 15 seconds includes connection age, last audio/result
-  age, received packet/byte counts, queue depth and in-flight chunk duration.
-- `recording.heartbeat_ack` confirms a numbered application heartbeat made the
-  API-to-browser-to-API round trip. It includes round-trip time and cumulative
-  acknowledgement count. Only the latest outstanding heartbeat is tracked;
-  duplicate or stale acknowledgements are ignored. Old browsers do not acknowledge
-  heartbeats, so reload before diagnosing missing acknowledgements.
-- `recording.event_loop_delayed` reports heartbeat scheduling delays of at least
-  one second. `recording.close_requested` records an application close attempt
-  before sending it, including attempts during cleanup after a peer disconnect.
-- `recording.chunk_queued`, `chunk_started`, `chunk_finished` report queue wait
-  and processing duration. `queue_backpressure` reports a full four-chunk queue.
-- `model.transcription_attempt`, `transcription_succeeded` and failure events
-  report attempt number, latency and HTTP status when available.
-- `recording.task_failed`, `send_failed`, `receive_failed`, `handler_failed` and
-  `inference_failed` include exception type and stack locations, not exception
-  messages, local variables or source lines.
-- `recording.browser_closed` is a best-effort authenticated HTTP report from the
-  browser after an unexpected socket close. It contains the server ID, close
-  code, connection age, pending outgoing byte count, online flag, page visibility
-  and AudioContext state. These are client-reported observations, not a verified
-  cause. If the whole network is down, the report may not arrive; it is also
-  written to the browser console. Absence of a report does not prove a clean exit.
-  New clients also report the clean-close flag, received heartbeat count and time
-  since the last received message/heartbeat. Older reports remain accepted.
+- `recording.chunk_received`, `chunk_processed` and `chunk_failed` follow each
+  uploaded chunk by sequence number.
+- `model.transcription_attempt`, `transcription_succeeded`,
+  `transcription_attempt_failed` and `transcription_failed` report attempt number,
+  latency and HTTP status when available.
+- `recording.browser_capture` and `recording.browser_closed` are best-effort reports
+  from the browser. They are client-reported observations, not a verified cause, and
+  may not arrive if the network is down.
 
-Interpret the sequence, not just close code 1006: missing acknowledgements while
-audio continues suggests a downstream delivery or browser receive problem;
-event-loop delays suggest API scheduling trouble. Successful acknowledgements
-until an abrupt peer disconnect narrow the problem to connection teardown but
-do not identify the responsible proxy. Correlate the UTC timestamp with ingress
-and Wonderwall logs; request NAIS support when ingress log access is denied.
-
-No new diagnostics contain audio, transcript text, close-reason text, credentials,
-headers, user identity or full URLs. The reporting endpoint rejects unknown fields
-and restricts metadata types/values. Existing application authentication applies.
-Follow the platform log retention policy; do not collect request payloads for
-debugging. These events diagnose failures; they do not implement reconnection,
-resume lost audio, or change model/proxy timeouts.
+Failure events include exception type and stack locations, not exception messages.
+No diagnostics contain audio, transcript text, credentials, headers, user identity or
+full URLs. The reporting endpoint rejects unknown fields and restricts metadata
+types/values. Follow the platform log retention policy; do not collect request
+payloads for debugging.
 
 ```bash
-kubectl --context prod-gcp -n ao-ki-taskforce logs deployment/ao-ki-transkribering \
-  -c ao-ki-transkribering --since=15m --timestamps | rg 'recording\.|model\.transcription'
+kubectl --context prod-gcp -n ao-ki-taskforce logs deployment/ao-ki-transkribering-api \
+  -c ao-ki-transkribering-api --since=15m --timestamps | rg 'recording\.|model\.transcription'
 ```

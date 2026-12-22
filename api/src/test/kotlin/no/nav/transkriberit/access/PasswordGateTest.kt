@@ -300,7 +300,7 @@ class PasswordGateTest {
 
     @Test
     fun `tokens match the Python format`() {
-        // Same HMAC construction as frontend/password_gate.py, so sessions survive the switch to Kotlin.
+        // Pins the cookie format, so a deploy does not log everyone out.
         val gate = gate()
         val token = cookieOf(login(gate)).substringAfter('=')
         // Computed with hmac/hashlib from Python for the same password and key.

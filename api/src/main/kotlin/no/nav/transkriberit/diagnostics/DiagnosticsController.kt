@@ -87,7 +87,7 @@ private class Report(body: String?, private val allowed: Set<String>) {
     }
 }
 
-/** Content-free browser diagnostics (frontend/routes/sanntid.py). Client reports are evidence, not proof. */
+/** Content-free browser diagnostics. Client reports are evidence, not proof. */
 @RestController
 class DiagnosticsController(private val metrics: Metrics) {
 

@@ -32,7 +32,7 @@ private const val MAX_BYTES = 15 * SAMPLE_RATE * 4
 private const val MAX_START_SAMPLE = SAMPLE_RATE.toLong() * 8 * 3600
 
 /**
- * Retryable, sample-addressed live audio (frontend/routes/recordings.py). No server-side audio archive:
+ * Retryable, sample-addressed live audio. No server-side audio archive:
  * a session keeps only the last chunk's digest and response.
  */
 @RestController

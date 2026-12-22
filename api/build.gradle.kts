@@ -51,7 +51,7 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// The prompts are shared with the Python worker, so they live outside api/ and are packaged here.
+// The prompts live in prompts/ at the repository root and are packaged here.
 tasks.processResources {
     from(rootProject.file("../prompts")) {
         into("prompts")

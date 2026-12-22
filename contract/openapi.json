@@ -101,44 +101,6 @@
         "title": "LlmForesporsel",
         "type": "object"
       },
-      "LlmModell": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "title": "LlmModell",
-        "type": "object"
-      },
-      "LlmStatus": {
-        "properties": {
-          "modeller": {
-            "items": {
-              "$ref": "#/components/schemas/LlmModell"
-            },
-            "title": "Modeller",
-            "type": "array"
-          },
-          "standard_modell": {
-            "title": "Standard Modell",
-            "type": "string"
-          },
-          "tilgjengelig": {
-            "title": "Tilgjengelig",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "tilgjengelig",
-          "standard_modell"
-        ],
-        "title": "LlmStatus",
-        "type": "object"
-      },
       "RecordingCaptureReport": {
         "additionalProperties": false,
         "properties": {
@@ -706,54 +668,6 @@
         "summary": "Hent Llm Handlinger"
       }
     },
-    "/api/llm/handlinger/{handling_id}": {
-      "post": {
-        "description": "Kjører en fast, serverdefinert LLM-handling.",
-        "operationId": "kjor_llm_handling_api_llm_handlinger__handling_id__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handling_id",
-            "required": true,
-            "schema": {
-              "title": "Handling Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Kjor Llm Handling"
-      }
-    },
     "/api/llm/handlinger/{handling_id}/jobber/{jobb_id}": {
       "post": {
         "operationId": "start_llm_job_api_llm_handlinger__handling_id__jobber__jobb_id__post",
@@ -826,54 +740,6 @@
           }
         },
         "summary": "Start Llm Job"
-      }
-    },
-    "/api/llm/handlinger/{handling_id}/stream": {
-      "post": {
-        "description": "Streaming SSE-versjon av en fast, serverdefinert LLM-handling.",
-        "operationId": "stream_llm_handling_api_llm_handlinger__handling_id__stream_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "handling_id",
-            "required": true,
-            "schema": {
-              "title": "Handling Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Stream Llm Handling"
       }
     },
     "/api/llm/jobber/{jobb_id}": {
@@ -968,25 +834,6 @@
         "summary": "Hent Referat Scenarier"
       }
     },
-    "/api/llm/status": {
-      "get": {
-        "description": "Sjekker om modell-API-et kan nås og hvilke modeller gatewayen eksponerer.",
-        "operationId": "llm_status_api_llm_status_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LlmStatus"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Llm Status"
-      }
-    },
     "/api/recordings/{key}/chunks/{sequence}": {
       "post": {
         "operationId": "upload_chunk_api_recordings__key__chunks__sequence__post",
@@ -1073,117 +920,6 @@
         "summary": "Upload Chunk"
       }
     },
-    "/api/referat": {
-      "post": {
-        "description": "Genererer et fullt møtereferat fra transkripsjon.",
-        "operationId": "lag_referat_api_referat_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Lag Referat"
-      }
-    },
-    "/api/referat/rullerende/stream": {
-      "post": {
-        "description": "Rullerende utkast-referat for pågående møte (sanntid-modus).",
-        "operationId": "lag_rullerende_referat_stream_api_referat_rullerende_stream_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Lag Rullerende Referat Stream"
-      }
-    },
-    "/api/referat/stream": {
-      "post": {
-        "description": "Streaming SSE-versjon av /referat.",
-        "operationId": "lag_referat_stream_api_referat_stream_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Lag Referat Stream"
-      }
-    },
     "/api/resultat/{jobb_id}": {
       "get": {
         "description": "Returnerer ferdig transkripsjon.",
@@ -1222,80 +958,6 @@
         "summary": "Hent Resultat"
       }
     },
-    "/api/sammendrag": {
-      "post": {
-        "description": "Genererer et løpende sammendrag av transkripsjon hittil.",
-        "operationId": "lag_sammendrag_api_sammendrag_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Lag Sammendrag"
-      }
-    },
-    "/api/sammendrag/stream": {
-      "post": {
-        "description": "Streaming SSE-versjon av /sammendrag.",
-        "operationId": "lag_sammendrag_stream_api_sammendrag_stream_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LlmForesporsel"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Lag Sammendrag Stream"
-      }
-    },
     "/api/status/{jobb_id}": {
       "get": {
         "description": "Returnerer status, fremdrift og elapsed tid for en transkriberingsjobb.",
@@ -1332,23 +994,6 @@
           }
         },
         "summary": "Sjekk Status"
-      }
-    },
-    "/api/system/info": {
-      "get": {
-        "description": "Teknisk konfigurasjon for visning i UI.",
-        "operationId": "system_info_api_system_info_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "System Info"
       }
     },
     "/api/system/status": {

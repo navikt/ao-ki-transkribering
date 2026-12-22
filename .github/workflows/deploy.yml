@@ -6,27 +6,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-frontend:
-    name: Build and push frontend image
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build and push
-        uses: nais/docker-build-push@v0
-        id: build
-        with:
-          team: ao-ki-taskforce
-          identity_provider: ${{ secrets.NAIS_WORKLOAD_IDENTITY_PROVIDER }}
-          project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
-          target: runtime
-          build_args: REQUIREMENTS=requirements/api.txt
-
   build-backend:
     name: Build and push backend (ML worker) image
     runs-on: ubuntu-latest
@@ -108,14 +87,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements/api.txt
+          cache-dependency-path: requirements/base.txt
       - name: Unit tests
         working-directory: api
         run: ./gradlew test --no-daemon
       - name: Contract tests against the Kotlin API
         run: |
           sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg
-          pip install -q -r requirements/api.txt pytest pytest-asyncio
+          pip install -q -r requirements/base.txt pytest pytest-asyncio
           PYTHON=python scripts/contract-kotlin.sh
       - uses: actions/setup-node@v4
         with:
@@ -132,7 +111,6 @@ jobs:
           name: playwright-report
           path: web/playwright-report/
 
-  # The Kotlin API runs beside the Python API in dev until web/ proxies to it (ADR 0007).
   deploy-api-dev:
     name: Deploy Kotlin API to dev
     needs: [build-api, test-api]
@@ -147,7 +125,7 @@ jobs:
         uses: nais/deploy/actions/deploy@v2
         env:
           CLUSTER: dev-gcp
-          RESOURCE: .nais/api-dev.yaml
+          RESOURCE: .nais/api-dev.yaml,.nais/alerts.yaml
           VAR: image=${{ needs.build-api.outputs.image }}
 
   deploy-api-prod:
@@ -165,25 +143,18 @@ jobs:
         uses: nais/deploy/actions/deploy@v2
         env:
           CLUSTER: prod-gcp
-          RESOURCE: .nais/api-prod.yaml
+          RESOURCE: .nais/api-prod.yaml,.nais/alerts.yaml
           VAR: image=${{ needs.build-api.outputs.image }}
 
   deploy-dev:
-    name: Deploy to dev
-    needs: [build-frontend, build-web]
+    name: Deploy web to dev
+    needs: [build-web, deploy-api-dev]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Deploy
-        uses: nais/deploy/actions/deploy@v2
-        env:
-          CLUSTER: dev-gcp
-          RESOURCE: .nais/dev.yaml,.nais/alerts.yaml
-          VAR: image=${{ needs.build-frontend.outputs.image }}
 
       - name: Deploy web
         uses: nais/deploy/actions/deploy@v2
@@ -193,8 +164,8 @@ jobs:
           VAR: image=${{ needs.build-web.outputs.image }}
 
   deploy-prod:
-    name: Deploy to prod
-    needs: [build-frontend, build-web, deploy-dev, deploy-api-prod]
+    name: Deploy web to prod
+    needs: [build-web, deploy-dev, deploy-api-prod]
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -202,13 +173,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Deploy
-        uses: nais/deploy/actions/deploy@v2
-        env:
-          CLUSTER: prod-gcp
-          RESOURCE: .nais/prod.yaml,.nais/alerts.yaml
-          VAR: image=${{ needs.build-frontend.outputs.image }}
 
       - name: Deploy web
         uses: nais/deploy/actions/deploy@v2

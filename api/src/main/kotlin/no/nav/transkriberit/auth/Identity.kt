@@ -12,7 +12,7 @@ val HttpServletRequest.claims: Claims?
     get() = getAttribute(CLAIMS_ATTRIBUTE) as Claims?
 
 /**
- * A stable, tenant-scoped owner ID, identical to the Python API's so job ownership carries over.
+ * A stable, tenant-scoped owner ID.
  * The local fallback is allowed only without authentication; malformed identities fail closed.
  */
 fun ownerId(claims: Claims?, authRequired: Boolean, localOwner: String = "local"): String? {

@@ -1,7 +1,7 @@
 # Transkriberit API (Kotlin)
 
-Spring Boot/Kotlin replacement for the Python API in `frontend/`. It is ported route group by
-route group against the shared contract in `../contract/` and is not deployed yet.
+Spring Boot/Kotlin API behind `../web/`. It takes audio and recordings, calls the model API for
+transcription and summaries, and returns the results. The contract with `web/` is in `../contract/`.
 
 ## Run and test
 
@@ -10,15 +10,14 @@ Requires JDK 21.
 ```bash
 ./gradlew test                                     # unit tests
 AUTH_REQUIRED=false ./gradlew bootRun              # http://localhost:8080, metrics on :9091
-../scripts/contract-kotlin.sh                      # ported contract tests against the built jar
+../scripts/contract-kotlin.sh                      # contract tests against the built jar
 ../scripts/e2e-kotlin.sh                           # web/ browser tests against the built jar
 ```
 
-`contract-tests.txt` lists the tests from `tests/contract/` the Kotlin API must pass. Add a test
-there when its endpoints are ported. The script points the API at `tests/contract/fake_model_api.py`,
-which gives the same answers as the in-process fakes.
+`contract-tests.txt` lists the tests from `../tests/contract/` that the script runs. Add new contract
+tests there. The script points the API at `../tests/contract/fake_model_api.py` instead of real models.
 
-The prompts in `../prompts/` are shared with the Python worker and packaged into the jar at build
+The prompts in `../prompts/` are packaged into the jar at build
 time, so the Docker image is built from the repository root:
 
 ```bash
@@ -27,7 +26,7 @@ docker build -f api/Dockerfile .
 
 ## Configuration
 
-Same environment variables and defaults as the Python API (`AUTH_REQUIRED`, `LLM_BACKEND`,
+The API reads these environment variables (`AUTH_REQUIRED`, `LLM_BACKEND`,
 `LLM_MODELL`, `TRANSKRIPSJON_MODELL`, `TRANSKRIPSJON_SERVICE_URL`, `AI_PROXY_URL`,
 `AI_PROXY_API_KEY`, `OLLAMA_URL`, `MODEL_API_IAM_AUTH`, `MODEL_API_AUDIENCE`,
 `REMOTE_DIARIZATION_MODEL`, `ECAPA_MODELL`, `TRANSKRIPSJON_API_PATH`, `TRANSKRIPSJON_API_KEY`,
@@ -36,17 +35,17 @@ Same environment variables and defaults as the Python API (`AUTH_REQUIRED`, `LLM
 `ACCESS_SESSION_KEY`, `NAIS_APP_IMAGE`, `LANGFUSE_ENABLED`, `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY`,
 `LANGFUSE_SECRET_KEY`, `LANGFUSE_ENVIRONMENT`, `LANGFUSE_RELEASE`). On NAIS, authentication is
 always on: Entra ID tokens are validated through Texas (`NAIS_TOKEN_INTROSPECTION_ENDPOINT`), and
-owner IDs are computed the same way as in Python so job ownership carries over.
+jobs are only visible to the identity that started them.
 
 Feedback is stored in `FEEDBACK_BUCKET` through the GCS JSON API with application default credentials.
 Without a bucket, `/api/feedback/config` reports feedback as off. CORS is enabled only when
 `WEB_ALLOWED_ORIGINS` is set.
 
 Audio is decoded with `ffmpeg`, which must be on `PATH`. The Docker image installs it. Batch jobs,
-summary jobs and recording sessions are kept in memory, so the API must run as a single replica, like the
-Python API.
+summary jobs and recording sessions are kept in memory, so the API must run as a single replica,
+and a restart loses them.
 
-## Ported
+## Routes and features
 
 - `/isAlive`, `/isReady`
 - `/api/config`
@@ -58,17 +57,16 @@ Python API.
   the summary engine checked against `tests/golden/`
 - `POST /api/diagnostics/{usage,recording-close,recording-capture}`
 - `GET /api/feedback/config`, `PUT /api/feedback/{submission_id}`
-- The password gate (`/login`, `/logout`, session cookie), without the WebSocket handling the Python
-  API has, since `web/` uploads recordings in chunks
+- The password gate (`/login`, `/logout`, session cookie)
 - Entra ID authentication and `{"detail": ...}` error bodies
-- Langfuse tracing (`LANGFUSE_*`): `summary` and `llm_call` spans with the same allowlisted attributes the
-  Python SDK exports, sent over OTLP from an isolated tracer provider, and the feedback usefulness score
+- Langfuse tracing (`LANGFUSE_*`): `summary` and `llm_call` spans with allowlisted attributes,
+  sent over OTLP from an isolated tracer provider, and the feedback usefulness score
 
 ## Deploy
 
-`.nais/api-dev.yaml` and `.nais/api-prod.yaml` deploy the API as `ao-ki-transkribering-api`, beside the Python
-API, with its own feedback bucket. In `.github/workflows/deploy.yml`, `deploy-api-dev` runs after the unit and
+`.nais/api-dev.yaml` and `.nais/api-prod.yaml` deploy the API as `ao-ki-transkribering-api`
+with a feedback bucket per environment. In `.github/workflows/deploy.yml`, `deploy-api-dev` runs after the unit and
 contract tests pass, and `deploy-api-prod` follows it. `BACKEND_URL` and `BACKEND_TOKEN_TARGET` in
-`.nais/web-*.yaml` choose which API `web/` uses. Before the API can call the model API in a cluster, add its
+`.nais/web-*.yaml` point `web/` at the API. Before the API can call the model API in a cluster, add its
 service account there to
 `nais_invoker_service_accounts` in `terraform/gke/security.tf`.

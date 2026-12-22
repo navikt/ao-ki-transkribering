@@ -1,6 +1,6 @@
 package no.nav.transkriberit.llm
 
-/** Replaces known Nynorsk forms in model output with Bokmål, as worker/prompts/normalisering.py does. */
+/** Replaces known Nynorsk forms in model output with Bokmål. */
 object Normalization {
     private val replacements = listOf(
         "ikkje" to "ikke", "ein" to "en", "eine" to "ene", "eit" to "et", "ho" to "hun", "dei" to "de",

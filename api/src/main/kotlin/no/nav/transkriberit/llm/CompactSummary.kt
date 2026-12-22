@@ -4,7 +4,7 @@ import no.nav.transkriberit.diagnostics.Diagnostics
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.client.RestClientResponseException
 
-/** Full-source drafting with a compact, bounded review instead of exhaustive checks (frontend/compact_summary.py). */
+/** Full-source drafting with a compact, bounded review instead of exhaustive checks. */
 class CompactSummary(private val limits: LlmLimits) {
     private data class Claim(val id: Long, val text: String) {
         fun toMap() = linkedMapOf<String, Any?>("id" to id, "text" to text)

@@ -134,7 +134,7 @@ class LoginLimiter(private val nanoTime: () -> Long = System::nanoTime, val maxP
 }
 
 /**
- * Shared synthetic-demo access, checked after employee authentication (frontend/password_gate.py). A signed,
+ * Shared synthetic-demo access, checked after employee authentication. A signed,
  * owner-bound cookie lasts exactly eight hours; rotating the password or the key ends every session.
  */
 class PasswordGate(

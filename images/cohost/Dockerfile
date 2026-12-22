@@ -16,7 +16,7 @@ ENV PATH="/opt/conda/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 WORKDIR /app
 # qwen-asr pins transformers 4.x, which the diarizer's transformers 5 cannot share,
 # so Nordlyd runs as a loopback subprocess in its own venv.
-COPY requirements/api.txt requirements/nordlyd-runtime.txt requirements/
+COPY requirements/base.txt requirements/nordlyd-runtime.txt requirements/
 RUN python -m venv --system-site-packages /opt/nordlyd-venv \
     && /opt/nordlyd-venv/bin/pip install --no-cache-dir -r requirements/nordlyd-runtime.txt
 COPY shared/ shared/

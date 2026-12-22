@@ -69,9 +69,9 @@ class LlmObservation internal constructor(internal val span: Span?) {
 }
 
 /**
- * Optional, content-free Langfuse observations on an isolated tracer provider (shared/services/llm_observability.py).
+ * Optional, content-free Langfuse observations on an isolated tracer provider.
  * Spans carry only allowlisted attributes, named and formatted as the Python Langfuse SDK exports them, so traces
- * look the same in Langfuse whichever API produced them. No failure here may change a generation result.
+ * look the same in Langfuse as those from the earlier Python API. No failure here may change a generation result.
  */
 class LlmObservability private constructor(private val config: LangfuseConfig?, private val provider: SdkTracerProvider?) :
     DisposableBean {

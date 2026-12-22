@@ -23,18 +23,16 @@ them in `X-Serverless-Authorization`. The separate application key stays in
 
 ## Credential and network boundaries
 
-- The frontend validates inbound Entra bearer tokens through the NAIS token
-  introspection sidecar (`identity_provider=entra_id`) for HTTP and WebSocket
-  connections. This delegates signature, issuer, audience and time validation
+- The API validates inbound Entra bearer tokens through the NAIS token
+  introspection sidecar (`identity_provider=entra_id`) on every
+  request. This delegates signature, issuer, audience and time validation
   to NAIS, rather than trusting autologin alone. Missing/invalid tokens are
   rejected; sidecar failures fail closed. Only GET/HEAD `/isAlive` and `/isReady`
   bypass validation. Tokens and introspection responses are not logged.
 - `AUTH_REQUIRED=true` is explicit in both NAIS manifests. `NAIS_CLUSTER_NAME`
   also forces validation even if that flag is accidentally disabled; missing
   sidecar configuration prevents startup. Local runs without either setting
-  remain unauthenticated and should bind only to localhost. WebSockets are
-  validated at connection establishment; this does not add session revocation
-  checks during an already established recording.
+  remain unauthenticated and should bind only to localhost.
 - Production configures both `ao-ki-transkribering.intern.nav.no` for internal
   network access and `ao-ki-transkribering.ansatt.nav.no` for internet access by
   authenticated employees on compliant devices. Dev retains only

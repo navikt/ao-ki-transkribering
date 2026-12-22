@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
 
 private const val GENERIC_FAILURE = "Transkriberingen feilet. Prøv igjen."
 
-/** Maps a failure to the stored error code and a message that is safe to show (frontend/routes/transkripsjon.py). */
+/** Maps a failure to the stored error code and a message that is safe to show. */
 fun uploadError(exception: Throwable): Pair<String, String> {
     if (exception is AudioFileException) return "audio_invalid" to exception.message.orEmpty()
     if (exception is RestClientResponseException) {

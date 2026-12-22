@@ -57,7 +57,7 @@ Samtidig angir GKE-manifestet fortsatt `faster-whisper` og `nb-whisper-large`
 som standard i taletjenesten. Det er derfor nødvendig å skille mellom modeller
 som tjenesten tilbyr, applikasjonens modellvalg og modellen som faktisk ble
 brukt i en utprøving. Se [talemanifestet](../k8s/vllm-whisper.yaml) og
-[applikasjonsmanifestet](../.nais/prod.yaml).
+[applikasjonsmanifestet](../.nais/api-prod.yaml).
 
 Nordlyd-adapteren håndterer ordjustering, mens en separat modell håndterer
 talermerking. En endring av transkripsjonsmodell er dermed ikke i seg selv
@@ -227,7 +227,7 @@ sum by (operation, outcome) (
 
 Historisk datatilgjengelighet og senere sletting kan påvirke om spørringene
 kan gjenskapes. Definisjoner og begrensninger er beskrevet i
-[driftsmålingene](../docs/monitoring.md) og [metrikkinstrumenteringen](../shared/metrics.py).
+[driftsmålingene](../docs/monitoring.md) og [metrikkinstrumenteringen](../api/src/main/kotlin/no/nav/transkriberit/metrics/Metrics.kt).
 
 ## Kostnader og manglende datatilgang
 

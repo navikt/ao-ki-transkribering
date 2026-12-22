@@ -17,7 +17,7 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.Semaphore
 
 /**
- * Summary generation belongs to a job, independently of browser connections (frontend/summary_jobs.py).
+ * Summary generation belongs to a job, independently of browser connections.
  * Jobs live in memory: a restart loses them, and the web app then asks the user to start again.
  */
 @Component

@@ -35,7 +35,7 @@ private val SUBMITTED_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SS
 private fun sha256(text: String) =
     MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
-/** Validated feedback (`Feedback` in frontend/feedback.py): a rating, a category and a comment. */
+/** Validated feedback: a rating, a category and a comment. */
 data class Feedback(val rating: Int, val category: String, val comment: String, val jobId: String?) {
     fun toMap(): Map<String, Any?> =
         linkedMapOf("rating" to rating, "category" to category, "comment" to comment, "job_id" to jobId)

@@ -32,7 +32,7 @@ interface TranscriptionClient {
     fun transcribePcm(pcm: FloatArray, sessionId: String?, chunkStartS: Double, model: String?, speakers: Int): Transcript
 }
 
-/** Calls the speech service as shared/services/transkripsjon_client.py does, with the same retries. */
+/** Calls the speech service, with retries. */
 @Component
 class HttpTranscriptionClient(
     private val settings: Settings,

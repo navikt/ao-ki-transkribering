@@ -43,7 +43,7 @@ class NemotronTranskriberer:
         try:
             from transformers import AutoModelForRNNT, AutoProcessor
         except ImportError as exc:
-            raise RuntimeError("Nemotron requires the optional Transformers runtime; use scripts/run-local-nemotron.sh") from exc
+            raise RuntimeError("Nemotron requires the optional Transformers runtime (requirements/benchmark-speech-runtime.txt)") from exc
 
         self.modell_id = modell_id
         self.enhet = os.getenv("NEMOTRON_ENHET", "cuda" if torch.cuda.is_available() else "cpu")

@@ -11,7 +11,7 @@ import org.springframework.web.filter.CorsFilter
 
 /**
  * Lets the web app call the API from its own origin when `WEB_ALLOWED_ORIGINS` is set. The filter runs
- * first, so preflights are answered before authentication and the password gate, as in frontend/app.py.
+ * first, so preflights are answered before authentication and the password gate.
  */
 @Configuration
 class WebCorsConfiguration {

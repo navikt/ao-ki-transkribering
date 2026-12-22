@@ -207,7 +207,7 @@ data class EvidenceItem(
 
 typealias Sources = Map<Long, String>
 
-/** Shared helpers from frontend/grounded_summary.py. */
+/** Shared helpers for source-grounded summaries. */
 object Grounding {
     const val STRUCTURED_TOKENS = 4096
     const val MAX_SOURCE_REFERENCES = 512

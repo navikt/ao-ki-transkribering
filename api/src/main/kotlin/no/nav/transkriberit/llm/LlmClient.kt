@@ -81,7 +81,7 @@ internal fun truthy(value: Any?): Boolean = when (value) {
     else -> true
 }
 
-/** Model calls for summaries: the OpenAI-compatible gateway, or Ollama locally (shared/services/llm_proxy_client.py). */
+/** Model calls for summaries: the OpenAI-compatible gateway, or Ollama locally. */
 @Component
 class LlmClient(
     private val settings: Settings, private val auth: ModelApiAuth, private val metrics: Metrics,
