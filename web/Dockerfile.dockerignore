@@ -3,5 +3,9 @@
 web/node_modules/
 web/.next/
 web/test/
+web/e2e/
+web/playwright.config.ts
+web/playwright-report/
+web/test-results/
 web/*.tsbuildinfo
 web/.env*

@@ -14,14 +14,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("AUTH_REQUIRED", "false")
 
-from frontend import grounded_summary, long_transcript  # noqa: E402
+from frontend import compact_summary, grounded_summary, long_transcript  # noqa: E402
 from frontend.routes import referat  # noqa: E402
-from tests.golden.replay import GOLDEN, Recorder, count_by_length, save  # noqa: E402
+from tests.golden import text_cases  # noqa: E402
+from tests.golden.replay import GOLDEN, ROUTE_CASES, Recorder, count_by_length, save  # noqa: E402
 from tests.summary_fakes import structured_reply  # noqa: E402
 from worker.prompts.handlinger import hent_handling  # noqa: E402
+from shared.services import llm_proxy_client  # noqa: E402
 from shared.services.llm_proxy_client import LlmForesporsel  # noqa: E402
 
 LONG_BUDGET = 992  # Just under what the whole meeting needs, so it is processed in several parts.
+# A context where the full draft prompt does not fit, so the compact engine extracts evidence first.
+EXTRACT_CONTEXT, EXTRACT_MAX_TOKENS = 9200, 8000
 
 
 async def scripted(system, user, model=None, **options):
@@ -59,6 +63,35 @@ async def main(live):
                                                     max_tokens=100, context_tokens=LONG_BUDGET))
     save("long_transcript", {"transcript": "meeting.txt", "context_tokens": LONG_BUDGET, "max_tokens": 100,
                              "exchanges": recorder.exchanges, "events": events})
+
+    custom = LlmForesporsel(transkripsjon=transcript, scenario="egendefinert", instruksjoner="Skriv kort.")
+    custom_build = lambda text: referat._bygg_handling_prompt(handling, custom.model_copy(update={"transkripsjon": text}))[:2]
+    recorder = Recorder(call)
+    saved = dict(llm_proxy_client._OPTIONS)
+    llm_proxy_client._OPTIONS["num_ctx"] = EXTRACT_CONTEXT
+    try:
+        events = await collect(compact_summary.generate(transcript, custom_build, None, call=recorder,
+                                                        count=count_by_length, max_tokens=EXTRACT_MAX_TOKENS))
+    finally:
+        llm_proxy_client._OPTIONS.update(saved)
+    save("compact_extract", {"transcript": "meeting.txt", "request": custom.model_dump(exclude={"transkripsjon"}),
+                             "num_ctx": EXTRACT_CONTEXT, "max_tokens": EXTRACT_MAX_TOKENS,
+                             "exchanges": recorder.exchanges, "events": events})
+
+    # Whole route-level runs: scenario routing, prompt building and generation options.
+    for name, (action, body) in ROUTE_CASES.items():
+        recorder = Recorder(call)
+        request = LlmForesporsel(transkripsjon=transcript, **body)
+        original = referat.kall_llm, referat.count_llm_tokens
+        referat.kall_llm, referat.count_llm_tokens = recorder, count_by_length
+        try:
+            events = await collect(referat._handling_events(hent_handling(action), request))
+        finally:
+            referat.kall_llm, referat.count_llm_tokens = original
+        save(name, {"transcript": "meeting.txt", "action": action, "request": body,
+                    "exchanges": recorder.exchanges, "events": events})
+
+    save("text_vectors", text_cases.vectors())
 
 
 if __name__ == "__main__":

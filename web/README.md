@@ -11,7 +11,10 @@ npm run typecheck
 npm run lint
 npm test
 npm run build      # standalone output
+../scripts/e2e-kotlin.sh   # Playwright tests (e2e/) against the Kotlin API and a fake model API
 ```
+
+Run `npx playwright install chromium` once before the browser tests. They cover file upload, transcription and summary; live recording is not covered.
 
 ## Configuration
 

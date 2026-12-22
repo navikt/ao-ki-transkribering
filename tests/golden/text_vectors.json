@@ -1,0 +1,335 @@
+{
+  "sentences": [
+    {
+      "input": "",
+      "output": []
+    },
+    {
+      "input": "Hei. Dette er en test.",
+      "output": [
+        "Hei.",
+        "Dette er en test."
+      ]
+    },
+    {
+      "input": "Møtet starter kl. 10. Vi tar en pause etter 2 t. Deretter fortsetter vi.",
+      "output": [
+        "Møtet starter kl. 10.",
+        "Vi tar en pause etter 2 t. Deretter fortsetter vi."
+      ]
+    },
+    {
+      "input": "Dr. Hansen kommer. Han sa f.eks. at NAV.no er nede. Ok?",
+      "output": [
+        "Dr. Hansen kommer.",
+        "Han sa f.eks. at NAV.no er nede.",
+        "Ok?"
+      ]
+    },
+    {
+      "input": "Hva skjer nå? Ingen vet! «Kanskje i morgen.» Sa hun.",
+      "output": [
+        "Hva skjer nå?",
+        "Ingen vet!",
+        "«Kanskje i morgen.»",
+        "Sa hun."
+      ]
+    },
+    {
+      "input": "Det koster ca. 300 kr. Prisen er inkl. mva. Neste punkt.",
+      "output": [
+        "Det koster ca. 300 kr.",
+        "Prisen er inkl. mva. Neste punkt."
+      ]
+    },
+    {
+      "input": "Vi ses ... Kanskje. Eller... Nei.",
+      "output": [
+        "Vi ses ...",
+        "Kanskje.",
+        "Eller...",
+        "Nei."
+      ]
+    },
+    {
+      "input": "Han sa (som vanlig.) Neste sak er budsjett.",
+      "output": [
+        "Han sa (som vanlig.)",
+        "Neste sak er budsjett."
+      ]
+    },
+    {
+      "input": "Se pkt. 3. Se også nr. 4 og s. 12. Slutt.",
+      "output": [
+        "Se pkt.",
+        "3.",
+        "Se også nr. 4 og s. 12.",
+        "Slutt."
+      ]
+    },
+    {
+      "input": "U.S.A. er stort. EU-landene også.",
+      "output": [
+        "U.S.A. er stort.",
+        "EU-landene også."
+      ]
+    },
+    {
+      "input": "  Mellomrom   rundt   ord.  Og flere.  ",
+      "output": [
+        "Mellomrom rundt ord.",
+        "Og flere."
+      ]
+    },
+    {
+      "input": "Linje en.\nLinje to. Ny setning.",
+      "output": [
+        "Linje en.",
+        "Linje to.",
+        "Ny setning."
+      ]
+    },
+    {
+      "input": "Tall 3.5 og 4. Mai kommer.",
+      "output": [
+        "Tall 3.5 og 4.",
+        "Mai kommer."
+      ]
+    },
+    {
+      "input": "«Hei.» \"Hallo.\" 'Ja.' Ferdig.",
+      "output": [
+        "«Hei.»",
+        "\"Hallo.\"",
+        "'Ja.'",
+        "Ferdig."
+      ]
+    },
+    {
+      "input": "Ærlig talt. Østlandet. Åpent møte.",
+      "output": [
+        "Ærlig talt.",
+        "Østlandet.",
+        "Åpent møte."
+      ]
+    },
+    {
+      "input": "Emoji 😀 i teksten. Neste setning.",
+      "output": [
+        "Emoji 😀 i teksten.",
+        "Neste setning."
+      ]
+    },
+    {
+      "input": "jf. avtalen. Vi følger opp.",
+      "output": [
+        "jf. avtalen.",
+        "Vi følger opp."
+      ]
+    }
+  ],
+  "normalise": [
+    {
+      "input": "Ikkje gjer det. Me kjem frå Bergen og veit kva ho seier.",
+      "output": "Ikke gjør det. Vi kommer fra Bergen og vet hva hun sier."
+    },
+    {
+      "input": "<think>tenker</think> Svar: IKKJE noko.",
+      "output": "Svar: Ikke noe."
+    },
+    {
+      "input": "Før <think>skjult\nlinje</think>etter <think>åpen uten slutt",
+      "output": "Før etter"
+    },
+    {
+      "input": "Brukaren og rettleiaren snakka om tilskot. Tida er ute. NÅR?",
+      "output": "Brukeren og veilederen snakket om tilskudd. Tiden er ute. Når?"
+    },
+    {
+      "input": "Eit dei deira nokon nokre inga hjå",
+      "output": "Et de deres noen noen ingen hos"
+    },
+    {
+      "input": "  plain bokmål tekst  ",
+      "output": "plain bokmål tekst"
+    }
+  ],
+  "guard": [
+    {
+      "source": "Gro: Jeg lager utkastet til ledernotatet.\nRoman: Kostnadene er foreløpige.",
+      "draft": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige.",
+      "comprehensive": true,
+      "output": "PVK er uavklart. Kostnadene er foreløpige.\n\n## Oppfølging – kildeutsagn\n\n> Gro: Jeg lager utkastet til ledernotatet."
+    },
+    {
+      "source": "Gro: Jeg lager utkastet til ledernotatet.\nRoman: Kostnadene er foreløpige.",
+      "draft": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige.",
+      "comprehensive": false,
+      "output": "PVK er uavklart. Kostnadene er foreløpige."
+    },
+    {
+      "source": "Kari: Ola skal lage en oversikt over budsjettet.\nOla: Ja, jeg tar ansvar for det.\nKari: Vi skal møtes igjen.",
+      "draft": "## Status\n\nBudsjettet ble diskutert.\n\n## Oppgaver\n\n- Ola lager oversikt.\n- Kari avklarer.\n\n## Neste møte\n\nVi møtes igjen.",
+      "comprehensive": true,
+      "output": "## Status\n\nBudsjettet ble diskutert.\n\n## Neste møte\n\nVi møtes igjen.\n\n## Oppfølging – kildeutsagn\n\n> Kari: Ola skal lage en oversikt over budsjettet."
+    },
+    {
+      "source": "Kari: Ola skal lage en oversikt over budsjettet.\nOla: Ja, jeg tar ansvar for det.\nKari: Vi skal møtes igjen.",
+      "draft": "## Status\n\nBudsjettet ble diskutert.\n\n## Oppgaver\n\n- Ola lager oversikt.\n- Kari avklarer.\n\n## Neste møte\n\nVi møtes igjen.",
+      "comprehensive": false,
+      "output": "## Status\n\nBudsjettet ble diskutert.\n\n## Neste møte\n\nVi møtes igjen."
+    },
+    {
+      "source": "Per (prosjektleder): Vi må avklare juss.\nAnne: Jeg skal undersøke dette nærmere.",
+      "draft": "**Kort oppsummering**\nPer er prosjektleder. Juss er uavklart.\n\n1. Bakgrunn\nNoe skjedde.\n2. Konklusjon\nIngenting.",
+      "comprehensive": true,
+      "output": "**Kort oppsummering**\nJuss er uavklart.\n\n1. Bakgrunn\nNoe skjedde.\n2. Konklusjon\nIngenting.\n\n## Oppfølging – kildeutsagn\n\n> Anne: Jeg skal undersøke dette nærmere."
+    },
+    {
+      "source": "Per (prosjektleder): Vi må avklare juss.\nAnne: Jeg skal undersøke dette nærmere.",
+      "draft": "**Kort oppsummering**\nPer er prosjektleder. Juss er uavklart.\n\n1. Bakgrunn\nNoe skjedde.\n2. Konklusjon\nIngenting.",
+      "comprehensive": false,
+      "output": "**Kort oppsummering**\nJuss er uavklart.\n\n1. Bakgrunn\nNoe skjedde.\n2. Konklusjon\nIngenting."
+    },
+    {
+      "source": "A: Hva skal vi gjøre?\nB: Vi skal se på det.",
+      "draft": "Ansvarlig er B. Alt ble ellers diskutert.",
+      "comprehensive": true,
+      "output": ""
+    },
+    {
+      "source": "A: Hva skal vi gjøre?\nB: Vi skal se på det.",
+      "draft": "Ansvarlig er B. Alt ble ellers diskutert.",
+      "comprehensive": false,
+      "output": ""
+    },
+    {
+      "source": "Lise: Jeg følger opp med [lenke] og `kode` *viktig*.",
+      "draft": "Kun ansvarsfordeling her.",
+      "comprehensive": true,
+      "output": "## Oppfølging – kildeutsagn\n\n> Lise: Jeg følger opp med \\[lenke\\] og \\`kode\\` \\*viktig\\*."
+    },
+    {
+      "source": "Lise: Jeg følger opp med [lenke] og `kode` *viktig*.",
+      "draft": "Kun ansvarsfordeling her.",
+      "comprehensive": false,
+      "output": "> Lise: Jeg følger opp med \\[lenke\\] og \\`kode\\` \\*viktig\\*."
+    },
+    {
+      "source": "Tom: Han skal.\nEva: Eva og Mons skal også lage rapport til fredag.",
+      "draft": "## 1. Tema\nTekst om tema.\n## 3. Annet\nMer tekst.\n- punkt en\n  fortsetter her\n- punkt to",
+      "comprehensive": true,
+      "output": "## 1. Tema\nTekst om tema.\n## 2. Annet\nMer tekst.\n- punkt en fortsetter her\n- punkt to\n\n## Oppfølging – kildeutsagn\n\n> Eva: Eva og Mons skal også lage rapport til fredag."
+    },
+    {
+      "source": "Tom: Han skal.\nEva: Eva og Mons skal også lage rapport til fredag.",
+      "draft": "## 1. Tema\nTekst om tema.\n## 3. Annet\nMer tekst.\n- punkt en\n  fortsetter her\n- punkt to",
+      "comprehensive": false,
+      "output": "## 1. Tema\nTekst om tema.\n## 2. Annet\nMer tekst.\n- punkt en fortsetter her\n- punkt to"
+    }
+  ],
+  "remove_unsupported": [
+    {
+      "draft": "PVK er uavklart. Gro lager notatet.\n\nKostnader er usikre. Ingen frist.",
+      "issues": [
+        {
+          "claim": "Gro lager notatet."
+        },
+        {
+          "claim": "Ingen frist."
+        }
+      ],
+      "output": "PVK er uavklart.\n\nKostnader er usikre."
+    },
+    {
+      "draft": "En. To.",
+      "issues": [
+        {
+          "claim": "En."
+        },
+        {
+          "claim": "To."
+        }
+      ],
+      "output": ""
+    }
+  ],
+  "split_text": [
+    {
+      "text": "kort",
+      "limit": 900,
+      "output": [
+        "kort"
+      ]
+    },
+    {
+      "text": "ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ",
+      "limit": 900,
+      "output": [
+        "ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ",
+        "ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord ord "
+      ]
+    },
+    {
+      "text": "æøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøå\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "limit": 100,
+      "output": [
+        "æøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæø",
+        "åæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæ",
+        "øåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøå",
+        "æøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæø",
+        "åæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæ",
+        "øåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøå",
+        "æøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæø",
+        "åæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæ",
+        "øåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøå",
+        "æøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæø",
+        "åæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæ",
+        "øåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøåæøå",
+        "\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "text": "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+      "limit": 64,
+      "output": [
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n",
+        "linje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\nlinje1\nlinje2\nlinje3\n"
+      ]
+    },
+    {
+      "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "limit": 10,
+      "output": [
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀",
+        "😀😀"
+      ]
+    }
+  ]
+}

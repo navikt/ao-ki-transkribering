@@ -1,0 +1,36 @@
+{
+  "transcript": "meeting.txt",
+  "action": "referat",
+  "request": {
+    "scenario": "basis_0_4",
+    "overrides": {
+      "temperature": 0.4,
+      "repeat_penalty": 1.1,
+      "max_tokens": 300
+    }
+  },
+  "exchanges": [
+    {
+      "system": "Du hjelper en veileder i Nav med å lage sammendrag av samtaler med brukere. Sammendraget leses opp og gjennomgås med brukeren på slutten av møtet.\n",
+      "user": "Under er en transkripsjon av en samtale mellom en veileder i Nav og en bruker.\n\n<transkripsjon>\nVegard: Velkommen til statusmøtet for pilotprosjektet. Vi skal gå gjennom juridisk avklaring, ledernotatet og kostnader.\nMarte: Juridisk avklaring er fortsatt uavklart. Ingen test med ekte data er godkjent før personvernvurderingen er ferdig.\nVegard: Kan vi teste uten personvernvurderingen hvis vi bruker syntetiske data?\nMarte: Ja, syntetiske data går fint. Dette må dokumenteres i notatet.\nGro: Jeg lager utkastet til ledernotatet. Ingen frist er satt ennå.\nRoman: Kostnadene er foreløpige estimater. Vi vet ikke driftskostnaden før etter pilotperioden.\nVegard: Da avtaler vi at vi møtes igjen om to uker og tar kostnadene da.\n\n</transkripsjon>\n\nSkriv et kort sammendrag av samtalen over på bokmål. Skriv til brukeren med \"du\", ikke navn. Omtal veilederen som \"veilederen\", ikke som \"jeg\" eller \"vi\".\nSkriv hver del som et kort avsnitt med hele setninger, ikke som punktliste.\n\nTa bare med det som ble sagt, og utelat det som er uklart. Veilederens spørsmål og forklaringer er ikke opplysninger om brukeren. Behold forbehold som \"kanskje\" og \"tenker jeg\". Skriv avtaler slik de ble avtalt, med hvem som gjør hva og når, uten å legge til hva som skjer hvis noe ikke går etter planen. \n\nFjern all tekst som er i sammenheng med sosialhjelp\n\n\nBruk disse overskriftene:\nAvtaler og neste steg\nFormålet med møtet\nHva du fortalte\nHva veilederen informerte om\n",
+      "model": null,
+      "options": {
+        "raw": true,
+        "generation": {
+          "temperature": 0.4,
+          "top_p": 0.9,
+          "num_ctx": 32768,
+          "repeat_penalty": 1.1
+        },
+        "max_tokens": 300
+      },
+      "reply": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige."
+    }
+  ],
+  "events": [
+    {
+      "type": "ferdig",
+      "tekst": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige."
+    }
+  ]
+}

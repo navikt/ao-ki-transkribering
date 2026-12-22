@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The Kotlin API (api/). Spring Boot's BOM pins most versions, so one weekly group is enough.
+  - package-ecosystem: gradle
+    directory: /api
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]

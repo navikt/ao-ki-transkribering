@@ -9,6 +9,15 @@ from pathlib import Path
 
 GOLDEN = Path(__file__).parent
 
+# Route-level fixtures: (action, request body without the transcript).
+ROUTE_CASES = {
+    "route_referat_basis": ("referat", {"scenario": "basis_0_4", "overrides": {
+        "temperature": 0.4, "repeat_penalty": 1.1, "max_tokens": 300}}),
+    "route_rullerende_egendefinert": ("rullerende_referat", {
+        "scenario": "egendefinert", "instruksjoner": "Skriv kort og bruk overskrifter."}),
+    "route_avtaler": ("avtaler", {}),
+}
+
 
 class Recorder:
     """Wraps a model call and keeps every exchange, for use when recording fixtures."""

@@ -8,9 +8,12 @@ COPY prompts /src/prompts
 COPY api/src src
 RUN ./gradlew --no-daemon -q bootJar
 
-FROM gcr.io/distroless/java21-debian12:nonroot
+# ffmpeg decodes uploads and recordings, like the Python image. Distroless has no package manager.
+FROM eclipse-temurin:21-jre-alpine
+RUN apk add --no-cache ffmpeg && adduser -D -u 10001 app
 WORKDIR /app
 COPY --from=build /src/api/build/libs/app.jar app.jar
 ENV TZ=Europe/Oslo
+USER 10001:10001
 EXPOSE 8080 9091
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

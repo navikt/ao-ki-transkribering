@@ -1,9 +1,21 @@
+import io
 import time
+import wave
 from uuid import uuid4
 
 import numpy as np
 
 from tests.contract.conftest import SEGMENT
+
+
+def silent_wav(seconds=2):
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(16000)
+        audio.writeframes(bytes(seconds * 16000 * 2))
+    return buffer.getvalue()
 
 
 def poll(fetch, done, timeout=10):
@@ -47,7 +59,7 @@ def test_prompt_catalogue_for_the_advanced_view(api):
 
 
 def test_batch_transcription_upload_poll_and_fetch(api):
-    upload = api.client.post("/api/transkriber", files={"lydfil": ("opptak.webm", b"audio", "audio/webm")},
+    upload = api.client.post("/api/transkriber", files={"lydfil": ("opptak.wav", silent_wav(), "audio/wav")},
                              data={"n_talere": "0"})
     assert upload.status_code == 200
     job = upload.json()["jobb_id"]

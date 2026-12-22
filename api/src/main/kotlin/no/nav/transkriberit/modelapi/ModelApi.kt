@@ -51,5 +51,8 @@ class HttpModelApi(private val settings: Settings, private val auth: ModelApiAut
 @Configuration
 class ModelApiConfiguration {
     @Bean
-    fun modelApi(settings: Settings): ModelApi = HttpModelApi(settings, ModelApiAuth(settings))
+    fun modelApiAuth(settings: Settings) = ModelApiAuth(settings)
+
+    @Bean
+    fun modelApi(settings: Settings, auth: ModelApiAuth): ModelApi = HttpModelApi(settings, auth)
 }

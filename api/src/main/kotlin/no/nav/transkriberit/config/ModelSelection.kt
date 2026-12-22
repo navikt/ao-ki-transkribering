@@ -10,4 +10,11 @@ object ModelSelection {
 
     fun summaryModels(backend: String, default: String): List<String> =
         (listOf(default) + if (backend == "openai" && default in summaryAlternatives) summaryAlternatives else emptyList()).distinct()
+
+    /** The requested model, or the default when none was given; throws on a choice outside [choices]. */
+    fun resolve(value: String?, choices: List<String>): String {
+        if (value == null) return choices[0]
+        require(value in choices) { "Modellvalget er ikke tilgjengelig med dette oppsettet" }
+        return value
+    }
 }

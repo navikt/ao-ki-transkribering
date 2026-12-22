@@ -16,7 +16,9 @@ object Diagnostics {
 
     private fun now() = java.math.BigDecimal.valueOf(System.currentTimeMillis(), 3)
 
-    fun event(name: String, level: Level = Level.INFO, vararg fields: Pair<String, Any?>) {
+    fun event(name: String, vararg fields: Pair<String, Any?>) = event(name, Level.INFO, *fields)
+
+    fun event(name: String, level: Level, vararg fields: Pair<String, Any?>) {
         val line = try {
             val body = linkedMapOf<String, Any?>(
                 "event" to name,

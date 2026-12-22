@@ -1,0 +1,7 @@
+Transkriberit API (Kotlin)
+
+src/main/resources/summary/non_breaking_prefixes_no.txt is copied unchanged from
+sentence-splitter 1.4 (https://github.com/berkmancenter/mediacloud-sentence-splitter),
+which is licensed under the GNU Lesser General Public License v3 (LGPLv3). The Python API
+uses the same list through the sentence-splitter package. The file is kept as a separate,
+unmodified data file so it can be replaced.

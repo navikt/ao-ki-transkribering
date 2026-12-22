@@ -70,6 +70,27 @@ jobs:
           dockerfile: web/Dockerfile
           image_suffix: -web
 
+  build-api:
+    name: Build and push Kotlin API image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push
+        uses: nais/docker-build-push@v0
+        id: build
+        with:
+          team: ao-ki-taskforce
+          identity_provider: ${{ secrets.NAIS_WORKLOAD_IDENTITY_PROVIDER }}
+          project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
+          dockerfile: api/Dockerfile
+          image_suffix: -api
+
   test-api:
     name: Test Kotlin API
     runs-on: ubuntu-latest
@@ -95,6 +116,38 @@ jobs:
         run: |
           pip install -q -r requirements/api.txt pytest pytest-asyncio
           PYTHON=python scripts/contract-kotlin.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Browser tests of web/ against the Kotlin API
+        run: |
+          (cd web && npm ci && npx playwright install --with-deps chromium)
+          PYTHON=python scripts/e2e-kotlin.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+
+  # The Kotlin API runs beside the Python API in dev until web/ proxies to it (ADR 0007).
+  deploy-api-dev:
+    name: Deploy Kotlin API to dev
+    needs: [build-api, test-api]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        uses: nais/deploy/actions/deploy@v2
+        env:
+          CLUSTER: dev-gcp
+          RESOURCE: .nais/api-dev.yaml
+          VAR: image=${{ needs.build-api.outputs.image }}
 
   deploy-dev:
     name: Deploy to dev

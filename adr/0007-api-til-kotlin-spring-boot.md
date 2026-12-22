@@ -82,14 +82,21 @@ OpenTelemetry-SDK-en for Java til Langfuse sitt OTLP-endpoint
 1. Grunnmuren i `api/`: helsesjekker, `/api/config`, autentisering og
    feilformat. Ferdig.
 2. Systemstatus og promptkatalogen. Ferdig.
-3. Batchtranskripsjon og jobblageret.
-4. LLM-jobber.
-5. Sammendragsmotoren, kontrollert mot `tests/golden/`.
-6. Opptak lastet opp i biter.
-7. Tilbakemeldinger, diagnostikk og passordbeskyttelsen.
-8. Sporing i Langfuse og Nais-manifest.
+3. Batchtranskripsjon og jobblageret. Ferdig.
+4. LLM-jobber. Ferdig.
+5. Sammendragsmotoren, kontrollert mot `tests/golden/`. Ferdig.
+6. Opptak lastet opp i biter. Ferdig.
+7. Tilbakemeldinger, diagnostikk og passordbeskyttelsen. Ferdig.
+8. Sporing i Langfuse og Nais-manifest for dev. Ferdig.
 9. Deploy til dev, røyktest og nettlesertester. Deretter flyttes proxyen i
    `web/` over, og vi sletter `frontend/`.
+
+I dev kjører Kotlin-API-et som en egen app, `ao-ki-transkribering-api`
+(`.nais/api-dev.yaml`), ved siden av Python-API-et. Den får sin egen
+tilbakemeldingsbucket, fordi en bucket hører til én Nais-app. Før appen kan
+kalle modell-API-et, må service accounten dens legges til i
+`nais_invoker_service_accounts` i `terraform/gke/security.tf`. Navnet på
+service accounten kjenner vi først etter første deploy.
 
 `api/contract-tests.txt` lister kontrakttestene Kotlin-API-et må bestå.
 `scripts/contract-kotlin.sh` bygger jar-filen, starter den mot et falskt

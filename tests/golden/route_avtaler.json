@@ -1,0 +1,20 @@
+{
+  "transcript": "meeting.txt",
+  "action": "avtaler",
+  "request": {},
+  "exchanges": [
+    {
+      "system": "SPRÅK: Skriv ALLTID på bokmål. Aldri bruk nynorsk eller dialektformer.\n\nDu hjelper NAV-veiledere med å hente ut konkrete avtaler og neste steg fra en transkripsjon.\nSkriv BARE informasjon som faktisk finnes i transkripsjonen.\nDersom det ikke finnes konkrete avtaler, skriv «—».\nIkke legg til frister, ansvar eller detaljer som ikke ble sagt.\nSvar BARE med selve listen, ingen innledning.",
+      "user": "Hent ut konkrete avtaler, frister og ansvar fra denne transkripsjonen.\n\nBruk denne strukturen:\n\n**Avtaler**\n[Kulepunkter med konkrete avtaler. Hvis ingen: «—»]\n\n**Frister**\n[Kulepunkter med datoer/tidspunkter som faktisk ble nevnt. Hvis ingen: «—»]\n\n**Ansvar**\n[Hvem skal gjøre hva, hvis det faktisk ble sagt. Hvis ingen: «—»]\n\nTRANSKRIPSJON:\nVegard: Velkommen til statusmøtet for pilotprosjektet. Vi skal gå gjennom juridisk avklaring, ledernotatet og kostnader.\nMarte: Juridisk avklaring er fortsatt uavklart. Ingen test med ekte data er godkjent før personvernvurderingen er ferdig.\nVegard: Kan vi teste uten personvernvurderingen hvis vi bruker syntetiske data?\nMarte: Ja, syntetiske data går fint. Dette må dokumenteres i notatet.\nGro: Jeg lager utkastet til ledernotatet. Ingen frist er satt ennå.\nRoman: Kostnadene er foreløpige estimater. Vi vet ikke driftskostnaden før etter pilotperioden.\nVegard: Da avtaler vi at vi møtes igjen om to uker og tar kostnadene da.\n\nSkriv svaret på bokmål.",
+      "model": null,
+      "options": {},
+      "reply": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige."
+    }
+  ],
+  "events": [
+    {
+      "type": "ferdig",
+      "tekst": "PVK er uavklart. Gro lager ledernotatet. Kostnadene er foreløpige."
+    }
+  ]
+}

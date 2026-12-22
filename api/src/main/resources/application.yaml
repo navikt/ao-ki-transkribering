@@ -6,6 +6,12 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Uploads are streamed to disk; three hours of compressed audio stays well below this.
+  servlet:
+    multipart:
+      max-file-size: 1GB
+      max-request-size: 1GB
+      file-size-threshold: 0
 
 server:
   port: ${PORT:8080}
