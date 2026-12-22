@@ -17,6 +17,7 @@ variable "nais_invoker_service_accounts" {
     "ao-ki-trans-ao-ki-task-yimbi4i@nais-dev-2e7b.iam.gserviceaccount.com",
     "ao-ki-trans-ao-ki-task-nqcg6za@nais-dev-2e7b.iam.gserviceaccount.com", # ao-ki-transkribering-api (Kotlin)
     "ao-ki-trans-ao-ki-task-yimbi4i@nais-prod-020f.iam.gserviceaccount.com",
+    "ao-ki-trans-ao-ki-task-nqcg6za@nais-prod-020f.iam.gserviceaccount.com", # ao-ki-transkribering-api (Kotlin)
   ]
 }
 

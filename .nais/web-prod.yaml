@@ -48,6 +48,6 @@ spec:
 
   env:
     - name: BACKEND_URL
-      value: "http://ao-ki-transkribering"
+      value: "http://ao-ki-transkribering-api"
     - name: BACKEND_TOKEN_TARGET
-      value: "api://prod-gcp.ao-ki-taskforce.ao-ki-transkribering/.default"
+      value: "api://prod-gcp.ao-ki-taskforce.ao-ki-transkribering-api/.default"
