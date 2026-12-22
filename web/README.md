@@ -20,8 +20,8 @@ Run `npx playwright install chromium` once before the browser tests. They cover 
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `BACKEND_URL` | web, runtime | FastAPI base URL (default `http://localhost:8000`). Next.js proxies `/api/*` and `/login` there. |
-| `BACKEND_TOKEN_TARGET` | web, runtime | Entra scope of the API, e.g. `api://dev-gcp.ao-ki-taskforce.ao-ki-transkribering/.default`. Set in `.nais/web-*.yaml`. |
+| `BACKEND_URL` | web, runtime | API base URL (default `http://localhost:8000`). Next.js proxies `/api/*` and `/login` there. |
+| `BACKEND_TOKEN_TARGET` | web, runtime | Entra scope of the API, e.g. `api://prod-gcp.ao-ki-taskforce.ao-ki-transkribering-api/.default`. Set in `.nais/web-*.yaml`. |
 | `NAIS_TOKEN_EXCHANGE_ENDPOINT` | web, runtime | Injected by Nais. With the target set, the proxy exchanges the user token on behalf of the user. |
 | `NEXT_PUBLIC_API_BASE_URL` | web, build time | Leave empty to use the proxy. Set only to call the API cross-origin. |
 | `WEB_ALLOWED_ORIGINS` | FastAPI | Only for cross-origin calls: comma-separated origins allowed by CORS. |

@@ -88,14 +88,20 @@ OpenTelemetry-SDK-en for Java til Langfuse sitt OTLP-endpoint
 6. Opptak lastet opp i biter. Ferdig.
 7. Tilbakemeldinger, diagnostikk og passordbeskyttelsen. Ferdig.
 8. Sporing i Langfuse og Nais-manifest for dev. Ferdig.
-9. Deploy til dev, røyktest og nettlesertester. Deretter flyttes proxyen i
-   `web/` over, og vi sletter `frontend/`.
+9. Deploy til dev, røyktest og nettlesertester. Ferdig.
+10. Deploy til prod og flytting av proxyen i `web/`. Deretter sletter vi
+    `frontend/`.
 
-I dev kjører Kotlin-API-et som en egen app, `ao-ki-transkribering-api`
-(`.nais/api-dev.yaml`), ved siden av Python-API-et. Den får sin egen
-tilbakemeldingsbucket, fordi en bucket hører til én Nais-app. Før appen kan
-kalle modell-API-et, må service accounten dens legges til i
-`nais_invoker_service_accounts` i `terraform/gke/security.tf`. Navnet på
+I dev og prod kjører Kotlin-API-et som en egen app, `ao-ki-transkribering-api`
+(`.nais/api-dev.yaml` og `.nais/api-prod.yaml`), ved siden av Python-API-et.
+`BACKEND_URL` og `BACKEND_TOKEN_TARGET` i `.nais/web-*.yaml` bestemmer hvilket
+API `web/` bruker. Python-API-et blir stående til Kotlin-API-et er prøvd i
+prod, så rollback er å sette tilbake de to verdiene. Vi tester innlogget bruk i
+prod, fordi nav.no-kontoer ikke finnes i Entra-tenanten til dev.
+
+Kotlin-API-et har sin egen tilbakemeldingsbucket, fordi en bucket hører til én
+Nais-app. Før appen kan kalle modell-API-et, må service accounten dens legges
+til i `nais_invoker_service_accounts` i `terraform/gke/security.tf`. Navnet på
 service accounten kjenner vi først etter første deploy.
 
 `api/contract-tests.txt` lister kontrakttestene Kotlin-API-et må bestå.
