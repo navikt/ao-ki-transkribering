@@ -21,6 +21,7 @@ nohup.out
 !observability/*.json
 !web/*.json
 !contract/*.json
+!api/src/main/resources/**/*.json
 .env
 .env.*
 !.env.example

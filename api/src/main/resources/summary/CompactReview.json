@@ -1,0 +1,91 @@
+{
+  "$defs": {
+    "ReviewConflict": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "source_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "source_ids"
+      ],
+      "title": "ReviewConflict",
+      "type": "object"
+    },
+    "ReviewGap": {
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "topic",
+        "source_ids"
+      ],
+      "title": "ReviewGap",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/ReviewConflict"
+      },
+      "maxItems": 8,
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "missing_topics": {
+      "items": {
+        "$ref": "#/$defs/ReviewGap"
+      },
+      "maxItems": 8,
+      "title": "Missing Topics",
+      "type": "array"
+    },
+    "accepted": {
+      "items": {
+        "type": "boolean"
+      },
+      "maxItems": 128,
+      "title": "Accepted",
+      "type": "array"
+    }
+  },
+  "required": [
+    "conflicts",
+    "missing_topics",
+    "accepted"
+  ],
+  "title": "CompactReview",
+  "type": "object"
+}
