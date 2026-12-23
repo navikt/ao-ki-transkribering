@@ -23,6 +23,7 @@ spec:
             consequence: The API may be unavailable or its metrics listener is not reachable.
             action: Check pod readiness, restarts, metrics port and NAIS scrape targets.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
         - alert: TranskriberitServerErrors
           expr: |
             (
@@ -40,6 +41,7 @@ spec:
             consequence: Users may be unable to upload audio or use the API.
             action: Check operational logs and model-call outcomes; do not inspect request bodies.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
         - alert: TranskriberitModelAccessDenied
           expr: |
             sum(increase(transkriberit_operations_total{namespace="ao-ki-taskforce",operation=~"speech_request|llm_generate|llm_stream|model_listing",outcome="auth"}[5m])) > 0
@@ -53,6 +55,7 @@ spec:
             consequence: Transcription or summary generation may fail.
             action: Check scoped keys, Cloud Run invoker identity and gateway allowlists without logging credentials.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
         - alert: TranskriberitModelFailures
           expr: |
             sum(increase(transkriberit_operations_total{namespace="ao-ki-taskforce",operation=~"speech_request|llm_generate|llm_stream",outcome=~"timeout|unavailable|busy|error"}[5m])) >= 3
@@ -66,6 +69,21 @@ spec:
             consequence: Work may be delayed or fail despite a healthy API pod.
             action: Check gateway errors, GPU pod readiness, queue pressure and model logs.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
+        - alert: TranskriberitSpeechRetries
+          expr: |
+            sum(increase(transkriberit_speech_retries_total{namespace="ao-ki-taskforce"}[10m])) >= 2
+          for: 1m
+          labels:
+            namespace: ao-ki-taskforce
+            app: ao-ki-transkribering-api
+            severity: warning
+          annotations:
+            summary: Speech requests are being retried
+            consequence: Transcription is slow and may fail, even if the retries succeed.
+            action: Check slow or oversized gateway responses, GPU pod readiness and speech model logs.
+            runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
         - alert: TranskriberitSummaryQueueStalled
           expr: |
             (time() - min(transkriberit_summary_oldest_queued_timestamp_seconds{namespace="ao-ki-taskforce"} > 0)) > 120
@@ -80,6 +98,7 @@ spec:
             consequence: Users are waiting before summary processing can start.
             action: Check active jobs and model latency; raising queue capacity does not add GPU capacity.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations
         - alert: TranskriberitSummaryFailures
           expr: |
             sum(increase(transkriberit_operations_total{namespace="ao-ki-taskforce",operation="summary_job",outcome!~"ok|cancelled"}[10m])) >= 3
@@ -93,3 +112,4 @@ spec:
             consequence: Users may receive no final summary, including after an HTTP 202 response.
             action: Check job failure categories, model outcomes and processing duration.
             runbook_url: https://github.com/navikt/ao-ki-transkribering/blob/main/docs/monitoring.md
+            dashboard_url: https://grafana.nav.cloud.nais.io/d/transkriberit-operations

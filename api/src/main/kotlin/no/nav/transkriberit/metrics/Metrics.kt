@@ -51,6 +51,10 @@ class Metrics(private val registry: MeterRegistry) {
     private val counters = ConcurrentHashMap<Pair<String, String>, Counter>()
     private val durations = ConcurrentHashMap<String, Timer>()
 
+    /** Registered at startup, so the retry alert also sees the first retry after a restart. */
+    private val speechRetries =
+        Counter.builder("transkriberit.speech.retries").description("Scheduled speech retries").register(registry)
+
     val httpInflight = AtomicInteger()
     val summaryQueued = AtomicInteger()
 
@@ -114,8 +118,7 @@ class Metrics(private val registry: MeterRegistry) {
             .baseUnit("seconds").serviceLevelObjectives(30.0, 60.0, 300.0, 900.0, 1800.0, 3600.0, 7200.0, 10800.0)
             .register(registry).record(seconds)
 
-    fun speechRetry() =
-        Counter.builder("transkriberit.speech.retries").description("Scheduled speech retries").register(registry).increment()
+    fun speechRetry() = speechRetries.increment()
 
     fun summaryQueueWait(elapsed: Duration) =
         Timer.builder("transkriberit.summary.queue.wait").description("Wait before processing or cancellation")

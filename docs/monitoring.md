@@ -68,14 +68,16 @@ operation failures/duration, retries, memory, CPU and container restarts.
 
 [Alert rules](../.nais/alerts.yaml) deploy with the Application in dev and prod
 through the existing workflow. They use the default team notification route,
-not a repository-owned Slack webhook. Verify the team's Slack destination in
-NAIS Console before relying on notifications. The dashboard import and Slack
-configuration are not performed automatically by the workflow.
+not a repository-owned Slack webhook: `#ao-ki-taskforce-alerts` for both
+environments, set in NAIS Console. The dashboard import and Slack configuration
+are not performed automatically by the workflow. Alerts link to the dashboard by
+its UID, so keep `transkriberit-operations` when importing.
 
 Initial thresholds are deliberately explicit and should be tuned after observing
 traffic: missing/unhealthy scrape targets for five minutes; over 5% HTTP 5xx with
 at least 20 responses in five minutes, sustained five minutes; gateway access
-denials; repeated model failures; summary queue wait over two minutes sustained
+denials; repeated model failures; two speech retries in ten minutes, even when
+they succeed; summary queue wait over two minutes sustained
 two minutes; and repeated background summary failures. Low-traffic applications
 also need operational/model failure signals, not HTTP percentages alone.
 
@@ -109,6 +111,8 @@ also need operational/model failure signals, not HTTP percentages alone.
   invoker permissions. Never print keys, tokens or model request bodies.
 - **Model failures:** check gateway 429/5xx, model pod readiness and capacity.
   Speech retries can mask transient failures; compare retry and final outcomes.
+- **Speech retries:** look for slow or unusually large transcription responses in
+  the gateway log. One stuck section makes later attempts queue behind it.
 - **Queue stalled:** compare active summary count, processing latency and gateway
   failures. More queue capacity does not add GPU capacity. Coordinate restarts:
   in-flight jobs are process-local and will be interrupted.
